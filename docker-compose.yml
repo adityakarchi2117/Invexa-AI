@@ -1,0 +1,22 @@
+version: '3.8'
+
+services:
+  invexa-ai:
+    build: .
+    container_name: invexa-ai
+    ports:
+      - "8000:8000"   # FastAPI
+      - "8501:8501"   # Streamlit
+    volumes:
+      - ./data:/app/data
+      - ./models:/app/models
+      - ./logs:/app/logs
+    environment:
+      - DATABASE_URL=sqlite:///./data/invoices.db
+      - TESSERACT_CMD=/usr/bin/tesseract
+      - EMBEDDING_MODEL=all-MiniLM-L6-v2
+      - API_HOST=0.0.0.0
+      - API_PORT=8000
+      - STREAMLIT_PORT=8501
+      - LOG_LEVEL=INFO
+    restart: unless-stopped

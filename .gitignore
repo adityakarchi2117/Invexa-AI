@@ -1,0 +1,66 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Virtual Environment
+venv/
+.venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Data (generated)
+data/uploads/*
+data/sample_invoices/*
+data/faiss_index/*
+data/chroma_db/*
+data/*.db
+
+# Models (trained)
+models/*.pkl
+models/*.pt
+
+# Logs
+logs/*.log
+
+# Environment
+.env
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Keep directory structure
+!data/.gitkeep
+!data/uploads/.gitkeep
+!models/.gitkeep
+!logs/.gitkeep
+
+# Additional environment files
+*.env
+.env.local
+.env.development
+.env.test
+.env.production
+
+# Temporary & Database files
+*.sqlite3
+db.sqlite3
+*.db-journal
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.ipynb_checkpoints/
+.streamlit/credentials.toml

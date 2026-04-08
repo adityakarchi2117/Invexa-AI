@@ -1,0 +1,50 @@
+
+fastapi
+uvicorn[standard]
+python-multipart
+
+# --- Frontend ---
+streamlit
+plotly
+
+# --- OCR & Image Processing ---
+pytesseract
+easyocr
+Pillow
+opencv-python-headless
+pymupdf
+
+# --- NLP & Embeddings ---
+sentence-transformers
+transformers
+
+# --- Vector DB ---
+faiss-cpu
+chromadb
+
+# --- ML & Data ---
+scikit-learn
+xgboost
+numpy
+pandas
+
+# --- Deep Learning ---
+torch
+torchvision
+
+# --- Database ---
+sqlalchemy
+aiosqlite
+
+# --- Export ---
+openpyxl
+
+# --- Utilities ---
+python-dotenv
+pydantic
+loguru
+httpx
+jinja2
+python-dateutil
+reportlab
+faker
