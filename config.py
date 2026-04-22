@@ -68,6 +68,22 @@ FRAUD_SCORE_MEDIUM_THRESHOLD = 0.4
 ANOMALY_CONTAMINATION = 0.1
 
 # ============================================
+# LLM Extraction Configuration
+# ============================================
+LLM_EXTRACTION_ENABLED = os.getenv("LLM_EXTRACTION_ENABLED", "true").lower() in ("true", "1", "yes")
+LLM_CONFIDENCE_THRESHOLD = float(os.getenv("LLM_CONFIDENCE_THRESHOLD", "0.70"))
+LLM_MAX_OCR_CHARS = int(os.getenv("LLM_MAX_OCR_CHARS", "8000"))
+
+# ============================================
+# Email Ingestion Configuration
+# ============================================
+EMAIL_IMAP_HOST = os.getenv("EMAIL_IMAP_HOST", "")
+EMAIL_IMAP_USER = os.getenv("EMAIL_IMAP_USER", "")
+EMAIL_IMAP_PASSWORD = os.getenv("EMAIL_IMAP_PASSWORD", "")
+EMAIL_INBOX_DIR = DATA_DIR / "email_inbox"
+EMAIL_INBOX_DIR.mkdir(parents=True, exist_ok=True)
+
+# ============================================
 # Expense Categories
 # ============================================
 EXPENSE_CATEGORIES = [

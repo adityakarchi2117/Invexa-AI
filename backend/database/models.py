@@ -73,6 +73,10 @@ class Invoice(Base):
     # --- Source Type ---
     source_type = Column(String(50), default="upload")  # upload, csv, bulk
 
+    # --- Extraction Quality ---
+    confidence_score = Column(Float, nullable=True)
+    human_reviewed = Column(Boolean, default=False)
+
     # --- Relationships ---
     fraud_result = relationship(
         "FraudResult",
@@ -106,6 +110,8 @@ class Invoice(Base):
             "ocr_engine_used": self.ocr_engine_used,
             "page_count": self.page_count,
             "source_type": self.source_type,
+            "confidence_score": self.confidence_score,
+            "human_reviewed": self.human_reviewed,
             "created_at": str(self.created_at) if self.created_at else None,
             "fraud_result": self.fraud_result.to_dict() if self.fraud_result else None,
         }

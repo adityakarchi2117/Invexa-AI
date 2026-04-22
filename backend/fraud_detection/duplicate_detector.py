@@ -177,3 +177,88 @@ class DuplicateDetector:
                     "details": f"Exact invoice number match: {inv_num}",
                 }
         return None
+
+    # ============================
+    # Recurring Invoice Detection
+    # ============================
+
+    @staticmethod
+    def detect_recurring(
+        vendor_name: str,
+        amount: float,
+        existing_invoices: List[Dict[str, Any]],
+    ) -> Dict[str, Any]:
+        """
+        Detect if this looks like a subscription / recurring charge.
+
+        Checks for invoices from the same vendor with similar amounts
+        and regular time intervals (monthly or quarterly).
+
+        Args:
+            vendor_name: Vendor name to check.
+            amount: Invoice total amount.
+            existing_invoices: List of existing invoice dicts.
+
+        Returns:
+            Dict with is_recurring, frequency, and occurrences.
+        """
+        from datetime import datetime
+
+        if not vendor_name or not amount or not existing_invoices:
+            return {"is_recurring": False}
+
+        # Find invoices from same vendor with similar amounts (±2%)
+        similar = []
+        for inv in existing_invoices:
+            if not inv.get("vendor_name") or not inv.get("total_amount"):
+                continue
+            if inv["vendor_name"].lower().strip() != vendor_name.lower().strip():
+                continue
+            if abs(inv["total_amount"] - amount) <= amount * 0.02:
+                date_str = inv.get("invoice_date")
+                if date_str:
+                    try:
+                        dt = datetime.strptime(date_str[:10], "%Y-%m-%d")
+                        similar.append({"date": dt, "amount": inv["total_amount"]})
+                    except (ValueError, TypeError):
+                        continue
+
+        if len(similar) < 2:
+            return {"is_recurring": False}
+
+        # Sort by date and compute gaps
+        similar.sort(key=lambda x: x["date"])
+        gaps = []
+        for i in range(1, len(similar)):
+            delta = (similar[i]["date"] - similar[i - 1]["date"]).days
+            gaps.append(delta)
+
+        if not gaps:
+            return {"is_recurring": False}
+
+        avg_gap = sum(gaps) / len(gaps)
+
+        if 25 <= avg_gap <= 35:
+            return {
+                "is_recurring": True,
+                "frequency": "monthly",
+                "occurrences": len(similar),
+                "avg_gap_days": round(avg_gap, 1),
+            }
+        elif 85 <= avg_gap <= 95:
+            return {
+                "is_recurring": True,
+                "frequency": "quarterly",
+                "occurrences": len(similar),
+                "avg_gap_days": round(avg_gap, 1),
+            }
+        elif 360 <= avg_gap <= 370:
+            return {
+                "is_recurring": True,
+                "frequency": "annual",
+                "occurrences": len(similar),
+                "avg_gap_days": round(avg_gap, 1),
+            }
+
+        return {"is_recurring": False}
+

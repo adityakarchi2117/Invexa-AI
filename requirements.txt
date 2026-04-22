@@ -39,6 +39,9 @@ aiosqlite
 # --- Export ---
 openpyxl
 
+# --- LLM Extraction (Groq) ---
+groq>=0.11.0
+
 # --- Utilities ---
 python-dotenv
 pydantic

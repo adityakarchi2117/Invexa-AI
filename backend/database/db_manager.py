@@ -398,6 +398,8 @@ class DatabaseManager:
             "ocr_confidence": invoice.ocr_confidence,
             "processing_time_ms": invoice.processing_time_ms,
             "source_type": invoice.source_type,
+            "confidence_score": invoice.confidence_score,
+            "human_reviewed": invoice.human_reviewed,
             "page_count": invoice.page_count,
             "created_at": str(invoice.created_at) if invoice.created_at else None,
         }

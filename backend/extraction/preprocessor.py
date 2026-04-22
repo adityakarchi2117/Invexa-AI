@@ -7,8 +7,58 @@ import cv2
 import numpy as np
 from PIL import Image
 from pathlib import Path
-from typing import Union
+from typing import Union, List
 from loguru import logger
+
+
+# ============================
+# Multi-Language OCR Support
+# ============================
+
+SUPPORTED_LANGS = {
+    "hindi": ["hi", "en"],
+    "tamil": ["ta", "en"],
+    "telugu": ["te", "en"],
+    "kannada": ["kn", "en"],
+    "malayalam": ["ml", "en"],
+    "bengali": ["bn", "en"],
+    "marathi": ["mr", "en"],
+    "gujarati": ["gu", "en"],
+    "default": ["en"],
+}
+
+
+def detect_language_hint(text_sample: str = "") -> List[str]:
+    """
+    Detect language hint for EasyOCR from a text sample.
+    Returns a list of language codes to pass to EasyOCR reader.
+    Falls back to English-only if detection fails.
+    """
+    if not text_sample:
+        return SUPPORTED_LANGS["default"]
+
+    # Simple heuristic: check for Unicode ranges of Indian scripts
+    devanagari = any('\u0900' <= ch <= '\u097F' for ch in text_sample)
+    tamil_chars = any('\u0B80' <= ch <= '\u0BFF' for ch in text_sample)
+    telugu_chars = any('\u0C00' <= ch <= '\u0C7F' for ch in text_sample)
+    bengali_chars = any('\u0980' <= ch <= '\u09FF' for ch in text_sample)
+    gujarati_chars = any('\u0A80' <= ch <= '\u0AFF' for ch in text_sample)
+    kannada_chars = any('\u0C80' <= ch <= '\u0CFF' for ch in text_sample)
+
+    if devanagari:
+        return SUPPORTED_LANGS["hindi"]
+    if tamil_chars:
+        return SUPPORTED_LANGS["tamil"]
+    if telugu_chars:
+        return SUPPORTED_LANGS["telugu"]
+    if bengali_chars:
+        return SUPPORTED_LANGS["bengali"]
+    if gujarati_chars:
+        return SUPPORTED_LANGS["gujarati"]
+    if kannada_chars:
+        return SUPPORTED_LANGS["kannada"]
+
+    return SUPPORTED_LANGS["default"]
 
 
 class ImagePreprocessor:

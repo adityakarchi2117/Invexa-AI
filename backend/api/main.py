@@ -13,6 +13,10 @@ Endpoints:
   GET  /api/metrics         - System performance metrics
   GET  /api/export          - Export invoices to CSV/Excel
   GET  /api/vendor-clusters - Vendor clustering analysis
+  GET  /api/invoices/review-queue     - Human review queue (low confidence)
+  PATCH /api/invoices/{id}/correct    - Accept human corrections
+  GET  /api/invoices/{id}/recurring   - Recurring invoice detection
+  POST /api/ingest-email              - Trigger email ingestion
   DELETE /api/invoices/{id} - Delete invoice
   DELETE /api/invoices      - Clear all data
   GET  /api/health          - Health check
@@ -373,6 +377,7 @@ def process_single_file(
         "raw_text": raw_text,
         "extracted_json": extracted,
         "ocr_confidence": round(ocr_confidence, 3),
+        "confidence_score": extracted.get("extraction_confidence", 0.0),
         "processing_time_ms": int((time.time() - start_time) * 1000),
         "page_count": page_count,
     }
@@ -880,6 +885,118 @@ async def delete_invoice(invoice_id: int):
     if not success:
         raise HTTPException(status_code=404, detail="Invoice not found")
     return {"status": "deleted", "invoice_id": invoice_id}
+
+
+# ============================
+# Human-in-the-Loop Review Queue
+# ============================
+
+@app.get("/api/invoices/review-queue")
+async def get_review_queue(
+    threshold: float = Query(0.7, description="Confidence threshold for review"),
+):
+    """Return invoices with overall extraction confidence below threshold."""
+    all_invoices = db.get_all_invoices(limit=1000)
+    review_needed = [
+        inv for inv in all_invoices
+        if (inv.get("confidence_score") or 0) < threshold
+        and not inv.get("human_reviewed", False)
+    ]
+    return {
+        "count": len(review_needed),
+        "threshold": threshold,
+        "invoices": review_needed,
+    }
+
+
+class InvoiceCorrectionRequest(BaseModel):
+    corrections: dict
+
+
+@app.patch("/api/invoices/{invoice_id}/correct")
+async def correct_invoice(invoice_id: int, request: InvoiceCorrectionRequest):
+    """Accept human corrections to extracted fields."""
+    invoice = db.get_invoice(invoice_id)
+    if not invoice:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+
+    update_data = {}
+    allowed_fields = {
+        "invoice_number", "vendor_name", "gst_number", "invoice_date",
+        "due_date", "subtotal", "tax_amount", "cgst", "sgst", "igst",
+        "total_amount", "expense_category",
+    }
+    for field, value in request.corrections.items():
+        if field in allowed_fields:
+            update_data[field] = value
+
+    update_data["human_reviewed"] = True
+    result = db.update_invoice(invoice_id, update_data)
+
+    if result:
+        db.add_log(
+            action="human_correction",
+            status="success",
+            invoice_id=invoice_id,
+            details=f"Corrected fields: {list(request.corrections.keys())}",
+        )
+        return {"status": "updated", "invoice_id": invoice_id, "corrected_fields": list(update_data.keys())}
+    raise HTTPException(status_code=500, detail="Failed to update invoice")
+
+
+# ============================
+# Recurring Invoice Detection
+# ============================
+
+@app.get("/api/invoices/{invoice_id}/recurring")
+async def check_recurring(invoice_id: int):
+    """Check if an invoice appears to be a recurring subscription."""
+    invoice = db.get_invoice(invoice_id)
+    if not invoice:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+
+    vendor = invoice.get("vendor_name")
+    amount = invoice.get("total_amount")
+    if not vendor or not amount:
+        return {"is_recurring": False, "reason": "Missing vendor or amount"}
+
+    all_invoices = db.get_all_invoices(limit=1000)
+    from backend.fraud_detection.duplicate_detector import DuplicateDetector
+    result = DuplicateDetector.detect_recurring(vendor, amount, all_invoices)
+    return result
+
+
+# ============================
+# Email Ingestion Trigger
+# ============================
+
+@app.post("/api/ingest-email")
+async def trigger_email_ingestion():
+    """Manually trigger email ingestion to scan inbox for invoice attachments."""
+    try:
+        from backend.ingestion.email_ingestion import fetch_invoice_emails
+        saved_files = list(fetch_invoice_emails())
+
+        if not saved_files:
+            return {"status": "success", "message": "No new invoice emails found", "files": []}
+
+        # Process each saved attachment
+        results = []
+        for file_path in saved_files:
+            try:
+                ext = Path(file_path).suffix.lower()
+                if ext not in ALLOWED_EXTENSIONS:
+                    continue
+                with open(file_path, "rb") as f:
+                    content = f.read()
+                result = process_single_file(Path(file_path).name, content, ext)
+                results.append({"file": file_path, "status": "processed", "invoice_id": result.get("invoice_id")})
+            except Exception as e:
+                results.append({"file": file_path, "status": "failed", "error": str(e)})
+
+        return {"status": "success", "processed": len(results), "results": results}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Email ingestion failed: {str(e)}")
 
 
 # ============================

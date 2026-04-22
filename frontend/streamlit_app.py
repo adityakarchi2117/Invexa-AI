@@ -314,6 +314,8 @@ def api_call(endpoint: str, method: str = "GET", **kwargs):
                 resp = HTTP.post(url, files=kwargs["files"], timeout=120)
             else:
                 resp = HTTP.post(url, json=kwargs.get("json"), timeout=60)
+        elif method == "PATCH":
+            resp = HTTP.patch(url, json=kwargs.get("json"), timeout=60)
         elif method == "DELETE":
             resp = HTTP.delete(url, timeout=30)
         else:
@@ -438,6 +440,8 @@ page = st.radio(
         "📋 Extracted Data",
         "🛡️ Fraud Detection",
         "📊 Analytics",
+        "🔬 Extraction Quality",
+        "✅ Review Queue",
         "💬 AI Chat",
         "📈 System Metrics",
     ],
@@ -1122,7 +1126,153 @@ elif page == "📊 Analytics":
 
 
 # ============================
-# PAGE 5: AI Chat Interface (RAG)
+# PAGE 5: Extraction Quality Heatmap
+# ============================
+
+elif page == "🔬 Extraction Quality":
+    st.markdown('<h1 class="main-header">Extraction Quality</h1>', unsafe_allow_html=True)
+    st.markdown('<p class="sub-header">Confidence heatmap across invoices and fields</p>', unsafe_allow_html=True)
+
+    data = cached_api_get("/api/invoices")
+
+    if data and data.get("invoices"):
+        invoices = data["invoices"]
+
+        fields = ["invoice_number", "invoice_date", "vendor_name", "total", "gstin", "amount_consistency"]
+        z = []
+        labels = []
+
+        for inv in invoices[:50]:  # limit to 50 for performance
+            conf = {}
+            ext_json = inv.get("extracted_json") or {}
+            if isinstance(ext_json, dict):
+                conf = ext_json.get("field_confidences", {})
+
+            z.append([conf.get(f, 0) for f in fields])
+            labels.append(inv.get("invoice_number") or f"ID-{inv['id']}")
+
+        if z:
+            fig = go.Figure(data=go.Heatmap(
+                z=z,
+                x=[f.replace("_", " ").title() for f in fields],
+                y=labels,
+                colorscale="RdYlGn",
+                zmin=0,
+                zmax=1,
+                text=z,
+                texttemplate="%{text:.0%}",
+            ))
+            fig.update_layout(
+                template="plotly_dark",
+                paper_bgcolor="rgba(0,0,0,0)",
+                plot_bgcolor="rgba(0,0,0,0)",
+                title="Extraction Confidence per Invoice × Field",
+                height=max(400, len(labels) * 30),
+                margin=dict(l=20, r=20, t=50, b=20),
+                yaxis=dict(autorange="reversed"),
+            )
+            st.plotly_chart(fig, use_container_width=True)
+
+            # Summary stats
+            st.markdown('<div class="gradient-divider"></div>', unsafe_allow_html=True)
+            st.markdown("### 📊 Quality Summary")
+
+            z_arr = [[c for c in row] for row in z]
+            flat = [c for row in z_arr for c in row]
+            if flat:
+                avg_conf = sum(flat) / len(flat)
+                low_count = sum(1 for c in flat if c < 0.5)
+                c1, c2, c3 = st.columns(3)
+                with c1:
+                    st.metric("Avg Field Confidence", f"{avg_conf*100:.1f}%")
+                with c2:
+                    st.metric("Low Confidence Fields", low_count)
+                with c3:
+                    needs_review = sum(1 for inv in invoices if (inv.get("confidence_score") or 0) < 0.7)
+                    st.metric("Invoices Needing Review", needs_review)
+        else:
+            st.info("No confidence data available yet.")
+    else:
+        st.info("No invoices found. Upload invoices to see extraction quality! 📤")
+
+
+# ============================
+# PAGE 6: Human Review Queue
+# ============================
+
+elif page == "✅ Review Queue":
+    st.markdown('<h1 class="main-header">Human Review Queue</h1>', unsafe_allow_html=True)
+    st.markdown('<p class="sub-header">Review and correct invoices with low extraction confidence</p>', unsafe_allow_html=True)
+
+    threshold = st.slider("Confidence threshold", 0.0, 1.0, 0.7, 0.05)
+    review_data = api_call(f"/api/invoices/review-queue?threshold={threshold}")
+
+    if review_data and review_data.get("invoices"):
+        invoices = review_data["invoices"]
+        st.warning(f"⚠️ {len(invoices)} invoice(s) need review (confidence < {threshold*100:.0f}%)")
+
+        for inv in invoices[:20]:
+            with st.expander(
+                f"📄 Invoice #{inv.get('invoice_number', 'N/A')} — "
+                f"{inv.get('vendor_name', 'Unknown')} — "
+                f"Confidence: {(inv.get('confidence_score') or 0)*100:.0f}%"
+            ):
+                col_view, col_edit = st.columns(2)
+
+                with col_view:
+                    st.markdown("**Current Extracted Data:**")
+                    st.markdown(f"- **Invoice #:** {inv.get('invoice_number', 'N/A')}")
+                    st.markdown(f"- **Vendor:** {inv.get('vendor_name', 'N/A')}")
+                    st.markdown(f"- **Date:** {inv.get('invoice_date', 'N/A')}")
+                    st.markdown(f"- **GST:** {inv.get('gst_number', 'N/A')}")
+                    st.markdown(f"- **Total:** {format_currency(inv.get('total_amount'))}")
+                    st.markdown(f"- **Category:** {inv.get('expense_category', 'N/A')}")
+
+                with col_edit:
+                    st.markdown("**Corrections:**")
+                    inv_id = inv["id"]
+                    new_inv_num = st.text_input("Invoice Number", value=inv.get("invoice_number", "") or "", key=f"inv_num_{inv_id}")
+                    new_vendor = st.text_input("Vendor Name", value=inv.get("vendor_name", "") or "", key=f"vendor_{inv_id}")
+                    new_date = st.text_input("Invoice Date (YYYY-MM-DD)", value=inv.get("invoice_date", "") or "", key=f"date_{inv_id}")
+                    new_total = st.text_input("Total Amount", value=str(inv.get("total_amount", "") or ""), key=f"total_{inv_id}")
+
+                    if st.button("✅ Submit Corrections", key=f"correct_{inv_id}"):
+                        corrections = {}
+                        if new_inv_num:
+                            corrections["invoice_number"] = new_inv_num
+                        if new_vendor:
+                            corrections["vendor_name"] = new_vendor
+                        if new_date:
+                            corrections["invoice_date"] = new_date
+                        if new_total:
+                            try:
+                                corrections["total_amount"] = float(new_total.replace(",", ""))
+                            except ValueError:
+                                pass
+
+                        if corrections:
+                            result = api_call(
+                                f"/api/invoices/{inv_id}/correct",
+                                method="PATCH",
+                                json={"corrections": corrections},
+                            )
+                            if result and result.get("status") == "updated":
+                                st.success(f"✅ Invoice #{inv_id} corrected!")
+                                st.cache_data.clear()
+                                time.sleep(0.5)
+                                st.rerun()
+                            else:
+                                st.error("Correction failed.")
+                        else:
+                            st.warning("No changes to submit.")
+    elif review_data:
+        st.success("✅ All invoices pass the confidence threshold! No review needed.")
+    else:
+        st.info("No data available. Upload invoices to get started.")
+
+
+# ============================
+# PAGE 7: AI Chat Interface (RAG)
 # ============================
 
 elif page == "💬 AI Chat":

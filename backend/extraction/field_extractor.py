@@ -1,23 +1,104 @@
 """
 Field Extractor — parses raw OCR text to extract structured invoice
-fields using regex patterns, heuristics, and confidence scoring.
+fields using regex patterns, heuristics, confidence scoring, and
+LLM-assisted extraction via Anthropic Claude.
 
 This module functions as the 'brain' of the extraction pipeline,
 turning messy OCR output into clean, structured JSON.
 """
 
 import re
+import os
+import json
+import hashlib
 from typing import Dict, Any, Optional, List
 from datetime import datetime
 from loguru import logger
+
+import config
+
+
+# ============================
+# LLM Extraction Prompts
+# ============================
+
+LLM_SYSTEM_PROMPT = """You are an expert invoice parser. Your job is to extract structured data from raw OCR text of invoices — especially Indian invoices with GST.
+
+Rules:
+- Be tolerant of OCR noise (e.g., "lnvoice" = "Invoice", "0" vs "O" confusion, extra spaces).
+- If a field is genuinely absent, return null — never guess or hallucinate.
+- All monetary amounts must be returned as numbers (float), not strings.
+- Dates must be normalized to ISO format: YYYY-MM-DD. Accept formats like DD/MM/YYYY, DD-MM-YY, "15 Jan 2024", etc.
+- For line items: extract ALL rows from the table, even if formatting is broken.
+- GSTIN format: 2-digit state code + 10-char PAN + 1-char entity + 1-char check = 15 chars total.
+- If subtotal + tax ≠ total (within ±1), flag it as a potential tamper in "warnings".
+- Return ONLY valid JSON. No markdown, no explanation."""
+
+LLM_USER_PROMPT_TEMPLATE = """Extract all invoice fields from the following OCR text. Return a JSON object matching this exact schema:
+
+{
+  "invoice_number": "string or null",
+  "invoice_date": "YYYY-MM-DD or null",
+  "due_date": "YYYY-MM-DD or null",
+  "vendor": {
+    "name": "string or null",
+    "address": "string or null",
+    "gstin": "string or null",
+    "email": "string or null",
+    "phone": "string or null"
+  },
+  "buyer": {
+    "name": "string or null",
+    "address": "string or null",
+    "gstin": "string or null"
+  },
+  "line_items": [
+    {
+      "description": "string",
+      "hsn_sac": "string or null",
+      "quantity": "float or null",
+      "unit": "string or null",
+      "unit_price": "float or null",
+      "amount": "float or null",
+      "tax_rate": "float or null"
+    }
+  ],
+  "amounts": {
+    "subtotal": "float or null",
+    "cgst": "float or null",
+    "sgst": "float or null",
+    "igst": "float or null",
+    "cess": "float or null",
+    "discount": "float or null",
+    "total": "float or null",
+    "amount_in_words": "string or null"
+  },
+  "payment": {
+    "method": "string or null",
+    "bank_name": "string or null",
+    "account_number": "string or null",
+    "ifsc": "string or null",
+    "upi": "string or null"
+  },
+  "currency": "INR",
+  "po_number": "string or null",
+  "notes": "string or null",
+  "warnings": ["list of data inconsistency warnings, empty array if none"]
+}
+
+OCR TEXT:
+---
+{ocr_text}
+---"""
 
 
 class FieldExtractor:
     """
     Extracts structured invoice fields from raw OCR text.
-    
-    Handles common invoice layouts and variations in
-    formatting, labels, and separators.
+
+    Uses LLM-assisted extraction as primary method (when enabled),
+    with regex fallback. Also supports template fingerprinting for
+    recurring vendor invoices and smart amount auto-repair.
     """
 
     # ============================
@@ -75,6 +156,187 @@ class FieldExtractor:
         re.compile(r"(?:vendor|supplier|from|seller|company|billed\s*by|sold\s*by)[\s.:]*\s*(.+)", re.IGNORECASE),
         re.compile(r"M/s\.?\s*(.+)", re.IGNORECASE),
     ]
+
+    # ============================
+    # Template Fingerprinting
+    # ============================
+
+    @staticmethod
+    def fingerprint_layout(ocr_text: str) -> str:
+        """Hash top-200 chars of invoice to identify recurring vendor templates."""
+        return hashlib.md5(ocr_text[:200].encode()).hexdigest()[:8]
+
+    # ============================
+    # LLM-Assisted Extraction
+    # ============================
+
+    @staticmethod
+    def _call_groq(ocr_text: str) -> dict:
+        """Call Groq API for ultra-fast LLM-assisted extraction."""
+        try:
+            from groq import Groq
+            client = Groq(api_key=os.environ.get("GROQ_API_KEY", ""))
+            
+            completion = client.chat.completions.create(
+                model="llama-3.3-70b-versatile",
+                messages=[
+                    {"role": "system", "content": LLM_SYSTEM_PROMPT},
+                    {
+                        "role": "user",
+                        "content": LLM_USER_PROMPT_TEMPLATE.replace(
+                            "{ocr_text}", ocr_text[:config.LLM_MAX_OCR_CHARS]
+                        ),
+                    },
+                ],
+                temperature=0.0,
+                max_tokens=2048,
+                response_format={"type": "json_object"},
+            )
+            return json.loads(completion.choices[0].message.content)
+        except Exception as e:
+            logger.warning(f"Groq LLM extraction failed: {e}")
+            return {}
+
+    def extract_fields_llm(self, ocr_text: str) -> dict:
+        """
+        Primary: LLM-assisted extraction (accurate, layout-agnostic).
+        Falls back to regex extraction on API failure.
+        """
+        if not config.LLM_EXTRACTION_ENABLED:
+            return self._extract_regex(ocr_text)
+
+        api_key = os.environ.get("GROQ_API_KEY", "")
+        if not api_key or api_key == "your_key_here":
+            logger.debug("No valid GROQ_API_KEY — using regex extraction.")
+            return self._extract_regex(ocr_text)
+
+        llm_result = self._call_groq(ocr_text)
+        if not llm_result:
+            logger.info("LLM returned empty — falling back to regex extraction.")
+            return self._extract_regex(ocr_text)
+
+        # Flatten LLM schema into our internal flat schema
+        return self._flatten_llm_result(llm_result)
+
+    def _flatten_llm_result(self, llm: dict) -> dict:
+        """Convert the nested LLM JSON schema into our flat internal format."""
+        vendor = llm.get("vendor") or {}
+        amounts = llm.get("amounts") or {}
+        result = {
+            "invoice_number": llm.get("invoice_number"),
+            "invoice_date": llm.get("invoice_date"),
+            "due_date": llm.get("due_date"),
+            "vendor_name": vendor.get("name"),
+            "gst_number": vendor.get("gstin"),
+            "vendor_address": vendor.get("address"),
+            "vendor_email": vendor.get("email"),
+            "vendor_phone": vendor.get("phone"),
+            "buyer": llm.get("buyer"),
+            "line_items": llm.get("line_items", []),
+            "subtotal": amounts.get("subtotal"),
+            "cgst": amounts.get("cgst"),
+            "sgst": amounts.get("sgst"),
+            "igst": amounts.get("igst"),
+            "cess": amounts.get("cess"),
+            "discount": amounts.get("discount"),
+            "total_amount": amounts.get("total"),
+            "tax_amount": None,
+            "amount_in_words": amounts.get("amount_in_words"),
+            "payment": llm.get("payment"),
+            "currency": llm.get("currency", "INR"),
+            "po_number": llm.get("po_number"),
+            "notes": llm.get("notes"),
+            "warnings": llm.get("warnings", []),
+            "extraction_method": "llm",
+        }
+
+        # Compute tax_amount from components
+        tax_parts = [amounts.get("cgst"), amounts.get("sgst"), amounts.get("igst")]
+        tax_parts = [t for t in tax_parts if t is not None]
+        if tax_parts:
+            result["tax_amount"] = sum(tax_parts)
+
+        # Auto-repair amounts
+        result = self.auto_repair_amounts(result)
+
+        # Score confidence
+        result["field_confidences"] = self._score_confidence(result)
+        non_zero = [v for v in result["field_confidences"].values() if v > 0]
+        result["extraction_confidence"] = round(
+            sum(non_zero) / len(non_zero), 3
+        ) if non_zero else 0.0
+
+        return result
+
+    # ============================
+    # Smart Amount Auto-Repair
+    # ============================
+
+    @staticmethod
+    def auto_repair_amounts(data: dict) -> dict:
+        """Auto-fill missing amount fields from available data."""
+        sub = data.get("subtotal")
+        cgst = data.get("cgst", 0) or 0
+        sgst = data.get("sgst", 0) or 0
+        igst = data.get("igst", 0) or 0
+        total = data.get("total_amount")
+        repaired = []
+
+        if sub and not total:
+            data["total_amount"] = sub + cgst + sgst + igst
+            repaired.append("total_amount")
+
+        if total and sub and not cgst and not igst:
+            tax = total - sub
+            if tax > 0:
+                data["cgst"] = round(tax / 2, 2)
+                data["sgst"] = round(tax / 2, 2)
+                repaired.extend(["cgst", "sgst"])
+
+        if total and not sub and (cgst or sgst or igst):
+            data["subtotal"] = total - cgst - sgst - igst
+            repaired.append("subtotal")
+
+        if repaired:
+            data["_repaired_fields"] = repaired
+            logger.info(f"Auto-repaired amount fields: {repaired}")
+
+        return data
+
+    # ============================
+    # Confidence Scoring
+    # ============================
+
+    @staticmethod
+    def _score_confidence(data: dict) -> dict:
+        """Score extraction confidence per critical field (0.0 to 1.0)."""
+        scores = {}
+        critical_fields = {
+            "invoice_number": data.get("invoice_number"),
+            "invoice_date": data.get("invoice_date"),
+            "vendor_name": data.get("vendor_name"),
+            "total": data.get("total_amount"),
+            "gstin": data.get("gst_number"),
+        }
+        for field, value in critical_fields.items():
+            scores[field] = 1.0 if value else 0.0
+
+        # Amount consistency check
+        sub = data.get("subtotal") or 0
+        cgst = data.get("cgst") or 0
+        sgst = data.get("sgst") or 0
+        igst = data.get("igst") or 0
+        total = data.get("total_amount") or 0
+        computed = sub + cgst + sgst + igst
+        if total > 0 and abs(computed - total) < 1.0:
+            scores["amount_consistency"] = 1.0
+        elif total > 0:
+            scores["amount_consistency"] = 0.3
+        else:
+            scores["amount_consistency"] = 0.0
+
+        scores["overall"] = round(sum(scores.values()) / len(scores), 2)
+        return scores
 
     # ============================
     # Helper Methods
@@ -136,10 +398,6 @@ class FieldExtractor:
     def _extract_total_from_lines(self, raw_text: str) -> Optional[float]:
         """
         Prefer amount values from lines with explicit total/payment labels.
-
-        This is more robust than a global regex because invoice tables often
-        contain many intermediate totals, taxes, and amounts before the final
-        payable amount at the bottom of the page.
         """
         lines = [ln.strip() for ln in raw_text.splitlines() if ln.strip()]
         if not lines:
@@ -171,7 +429,6 @@ class FieldExtractor:
             position_boost = 1.5 if index >= max(0, len(lines) - 8) else 0.0
 
             for candidate in line_candidates:
-                # Prefer the largest number on the matching line, which is often the payable total.
                 value_bias = min(candidate / 1000.0, 2.0)
                 scored_candidates.append((keyword_score + position_boost + value_bias, candidate, line))
 
@@ -179,7 +436,6 @@ class FieldExtractor:
             scored_candidates.sort(key=lambda item: (item[0], item[1]), reverse=True)
             return round(float(scored_candidates[0][1]), 2)
 
-        # Fallback: look near the end for lines that mention totals and take the largest nearby amount.
         tail_lines = lines[-12:]
         tail_candidates: List[float] = []
         for line in tail_lines:
@@ -211,7 +467,6 @@ class FieldExtractor:
             return any(term in normalized for term in label_terms) or re.match(r"^[\d\s\-/:.]+$", normalized) is not None
         
         def _clean_vendor(v: str) -> str:
-            # Truncate at known boundaries
             boundaries = [" GST", " Address", " TAX", " Invoice", " Date", " Due", " Bill"]
             for b in boundaries:
                 idx = v.lower().find(b.lower())
@@ -226,9 +481,6 @@ class FieldExtractor:
         if vendor and len(vendor) > 2:
             return _clean_vendor(vendor)
 
-        # Handle split labels like:
-        #   Sold By :
-        #   MORE RETAIL PRIVATE LIMITED
         for idx, line in enumerate(lines[:12]):
             normalized = line.lower()
             if any(label in normalized for label in ["sold by", "vendor", "supplier", "billed by", "seller", "company", "from"]):
@@ -240,7 +492,6 @@ class FieldExtractor:
                     if next_line and not _is_label_like(next_line):
                         return _clean_vendor(next_line)
 
-        # Heuristic: first line that looks like a company name
         for line in lines[:5]:
             if len(line) < 4:
                 continue
@@ -253,19 +504,11 @@ class FieldExtractor:
         return None
 
     # ============================
-    # Main Extraction
+    # Regex-Only Extraction (Fallback)
     # ============================
 
-    def extract(self, raw_text: str) -> Dict[str, Any]:
-        """
-        Extract structured fields from raw OCR text.
-        
-        Args:
-            raw_text: Full text output from OCR engine.
-            
-        Returns:
-            Dictionary with extracted fields and confidence metadata.
-        """
+    def _extract_regex(self, raw_text: str) -> Dict[str, Any]:
+        """Extract structured fields using regex patterns only."""
         if not raw_text or not raw_text.strip():
             logger.warning("Empty text provided for field extraction.")
             return self._empty_result()
@@ -273,27 +516,22 @@ class FieldExtractor:
         result = {}
         confidence_details = {}
 
-        # --- Invoice Number ---
         inv_num = self._extract_first_match(raw_text, self._INVOICE_NUM_PATTERNS)
         result["invoice_number"] = inv_num
         confidence_details["invoice_number"] = 0.9 if inv_num else 0.0
 
-        # --- Invoice Date ---
         raw_date = self._extract_first_match(raw_text, self._DATE_PATTERNS)
         result["invoice_date"] = self._normalize_date(raw_date) if raw_date else None
         confidence_details["invoice_date"] = 0.85 if raw_date else 0.0
 
-        # --- GST Number ---
         gst = self._extract_first_match(raw_text, self._GST_PATTERNS)
         result["gst_number"] = gst
         confidence_details["gst_number"] = 0.95 if gst else 0.0
 
-        # --- Vendor Name ---
         vendor = self._extract_vendor_heuristic(raw_text)
         result["vendor_name"] = vendor
         confidence_details["vendor_name"] = 0.7 if vendor else 0.0
 
-        # --- Amounts ---
         for field, patterns in self._AMOUNT_PATTERNS.items():
             raw_amt = self._extract_first_match(raw_text, patterns)
             parsed = self._clean_amount(raw_amt) if raw_amt else None
@@ -313,27 +551,49 @@ class FieldExtractor:
             
             confidence_details[field] = 0.85 if parsed is not None else 0.0
 
-        # --- Strong final-total heuristic ---
         if result.get("total_amount") is None:
             final_total = self._extract_total_from_lines(raw_text)
             if final_total is not None:
                 result["total_amount"] = final_total
                 confidence_details["total"] = max(confidence_details.get("total", 0.0), 0.92)
 
-        # --- Infer missing amounts ---
         result = self._infer_missing_amounts(result)
+        result = self.auto_repair_amounts(result)
 
-        # --- Overall confidence ---
         non_zero = [v for v in confidence_details.values() if v > 0]
         overall_confidence = sum(non_zero) / len(non_zero) if non_zero else 0.0
         result["extraction_confidence"] = round(overall_confidence, 3)
         result["field_confidences"] = confidence_details
+        result["extraction_method"] = "regex"
+
+        return result
+
+    # ============================
+    # Main Extraction Entry Point
+    # ============================
+
+    def extract(self, raw_text: str) -> Dict[str, Any]:
+        """
+        Extract structured fields from raw OCR text.
+
+        Tries LLM extraction first (if enabled), then falls back to regex.
+        """
+        if not raw_text or not raw_text.strip():
+            logger.warning("Empty text provided for field extraction.")
+            return self._empty_result()
+
+        # Try LLM extraction first
+        result = self.extract_fields_llm(raw_text)
+
+        # Add fingerprint for template caching
+        result["_layout_fingerprint"] = self.fingerprint_layout(raw_text)
 
         logger.info(
             f"Extracted fields — invoice: {result.get('invoice_number')}, "
             f"vendor: {result.get('vendor_name')}, "
             f"total: {result.get('total_amount')}, "
-            f"confidence: {result['extraction_confidence']}"
+            f"confidence: {result.get('extraction_confidence', 0)}, "
+            f"method: {result.get('extraction_method', 'unknown')}"
         )
         return result
 
@@ -380,4 +640,5 @@ class FieldExtractor:
             "igst": None,
             "extraction_confidence": 0.0,
             "field_confidences": {},
+            "extraction_method": "none",
         }
