@@ -74,7 +74,8 @@ logs/
 .DS_Store
 Thumbs.db
 desktop.ini
-
+DEPLOYMENT.md
+.gitignore
 # ============================================================
 # Test & Coverage artifacts
 # ============================================================

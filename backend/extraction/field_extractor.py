@@ -205,7 +205,7 @@ class FieldExtractor:
             gemini_key = os.environ.get("GEMINI_API_KEY", "")
             genai.configure(api_key=gemini_key)
             model = genai.GenerativeModel(
-                "gemini-1.5-flash",
+                "gemini-2.0-flash-exp",
                 system_instruction=LLM_SYSTEM_PROMPT,
                 generation_config={
                     "response_mime_type": "application/json",

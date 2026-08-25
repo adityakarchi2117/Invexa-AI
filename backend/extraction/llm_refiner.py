@@ -159,7 +159,7 @@ If unsure → leave field empty"""
                 import google.generativeai as genai
                 genai.configure(api_key=os.environ.get("GEMINI_API_KEY"))
                 model = genai.GenerativeModel(
-                    "gemini-1.5-flash",
+                    "gemini-2.0-flash-exp",
                     system_instruction=self.SYSTEM_PROMPT,
                     generation_config={"response_mime_type": "application/json", "temperature": 0.0}
                 )
