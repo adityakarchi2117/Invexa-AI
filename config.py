@@ -4,6 +4,8 @@ Loads settings from environment variables with sensible defaults.
 """
 
 import os
+import shutil
+import platform
 from pathlib import Path
 from dotenv import load_dotenv
 
@@ -32,10 +34,24 @@ DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{DATA_DIR / 'invoices.db'}"
 # ============================================
 # OCR Configuration
 # ============================================
-TESSERACT_CMD = os.getenv(
-    "TESSERACT_CMD",
-    r"C:\Program Files\Tesseract-OCR\tesseract.exe"
-)
+def _resolve_tesseract() -> str:
+    """Find Tesseract binary: env var → well-known path → PATH lookup."""
+    env_val = os.getenv("TESSERACT_CMD", "").strip()
+    if env_val and os.path.isfile(env_val):
+        return env_val
+    # Well-known install locations
+    if platform.system() == "Windows":
+        for candidate in [
+            r"C:\Program Files\Tesseract-OCR\tesseract.exe",
+            r"C:\Program Files (x86)\Tesseract-OCR\tesseract.exe",
+        ]:
+            if os.path.isfile(candidate):
+                return candidate
+    # Fall back to PATH
+    found = shutil.which("tesseract")
+    return found or ""
+
+TESSERACT_CMD = _resolve_tesseract()
 
 # ============================================
 # ML Model Configuration
@@ -50,12 +66,11 @@ CLASSIFIER_MODEL_PATH = os.getenv(
 # Vector Database Configuration
 # ============================================
 FAISS_INDEX_PATH = os.getenv("FAISS_INDEX_PATH", str(DATA_DIR / "faiss_index"))
-CHROMA_DB_PATH = os.getenv("CHROMA_DB_PATH", str(DATA_DIR / "chroma_db"))
 
 # ============================================
 # Server Configuration
 # ============================================
-API_HOST = os.getenv("API_HOST", "0.0.0.0")
+API_HOST = os.getenv("API_HOST", "127.0.0.1")
 API_PORT = int(os.getenv("API_PORT", "8000"))
 STREAMLIT_PORT = int(os.getenv("STREAMLIT_PORT", "8501"))
 

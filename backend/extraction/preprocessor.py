@@ -82,11 +82,9 @@ class ImagePreprocessor:
             return source
         if isinstance(source, Image.Image):
             return cv2.cvtColor(np.array(source), cv2.COLOR_RGB2BGR)
-        path = str(source)
-        img = cv2.imread(path)
-        if img is None:
-            raise FileNotFoundError(f"Cannot load image: {path}")
-        return img
+        # Use Unicode-safe loading
+        from backend.extraction.document_loader import _imread_unicode
+        return _imread_unicode(str(source))
 
     @staticmethod
     def to_grayscale(image: np.ndarray) -> np.ndarray:
@@ -124,6 +122,9 @@ class ImagePreprocessor:
         """
         Correct skew by detecting dominant text orientation.
         Uses the minimum-area rotated rectangle of non-zero pixels.
+
+        Note: np.where returns (row, col) = (y, x), but minAreaRect
+        expects (x, y) points.  We flip the columns before passing.
         """
         gray = image if len(image.shape) == 2 else cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
         
@@ -135,7 +136,9 @@ class ImagePreprocessor:
             logger.warning("Too few text pixels to deskew — returning original.")
             return image
 
-        angle = cv2.minAreaRect(coords)[-1]
+        # np.where gives (row, col) = (y, x); minAreaRect wants (x, y)
+        coords_xy = np.flip(coords, axis=1)
+        angle = cv2.minAreaRect(coords_xy)[-1]
         
         # Normalize angle
         if angle < -45:
@@ -143,7 +146,9 @@ class ImagePreprocessor:
         else:
             angle = -angle
 
-        # Only correct small angles (< 15°) to avoid rotating non-skewed images
+        # Skip negligible skew (< 0.5°) and refuse large angles (> 15°)
+        if abs(angle) < 0.5:
+            return image
         if abs(angle) > 15:
             return image
 

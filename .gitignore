@@ -1,66 +1,122 @@
+# ============================================================
 # Python
+# ============================================================
 __pycache__/
 *.py[cod]
 *.pyo
+*.pyd
 *.egg-info/
 dist/
 build/
 *.egg
+*.whl
 
-# Virtual Environment
+# ============================================================
+# Virtual Environments
+# ============================================================
 venv/
 .venv/
+.venvocr/
 env/
-
-# IDE
+myproject/
+README_new.pdf
+# ============================================================
+# IDE & Editor
+# ============================================================
 .vscode/
 .idea/
 *.swp
 *.swo
-
-# Data (generated)
+*.suo
+*.user
+.claude/
+README_new.md
+# ============================================================
+# Data (generated at runtime — never commit)
+# ============================================================
 data/uploads/*
 data/sample_invoices/*
 data/faiss_index/*
 data/chroma_db/*
+data/email_inbox/*
 data/*.db
+data/*.db-journal
+data/*.sqlite3
 
-# Models (trained)
+# ============================================================
+# Trained ML Models
+# ============================================================
 models/*.pkl
 models/*.pt
+models/*.onnx
+models/*.bin
+models/*.safetensors
 
+# ============================================================
 # Logs
-logs/*.log
+# ============================================================
+logs/
+*.log
 
-# Environment
+# ============================================================
+# Environment / Secrets — NEVER commit these
+# ============================================================
 .env
-
-# OS
-.DS_Store
-Thumbs.db
-
-# Keep directory structure
-!data/.gitkeep
-!data/uploads/.gitkeep
-!models/.gitkeep
-!logs/.gitkeep
-
-# Additional environment files
 *.env
 .env.local
 .env.development
 .env.test
 .env.production
 
-# Temporary & Database files
-*.sqlite3
-db.sqlite3
-*.db-journal
+# ============================================================
+# OS artifacts
+# ============================================================
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ============================================================
+# Test & Coverage artifacts
+# ============================================================
 .pytest_cache/
 .coverage
 htmlcov/
 .mypy_cache/
 .ruff_cache/
 .tox/
+nosetests.xml
+coverage.xml
+*.cover
+
+# ============================================================
+# Jupyter
+# ============================================================
 .ipynb_checkpoints/
+*.ipynb
+
+# ============================================================
+# Streamlit
+# ============================================================
 .streamlit/credentials.toml
+.streamlit/secrets.toml
+
+# ============================================================
+# Misc temporary files
+# ============================================================
+*.tmp
+*.bak
+*.orig
+*.rej
+*.swp
+~$*
+
+# ============================================================
+# Keep empty directory structure in repo
+# ============================================================
+!data/.gitkeep
+!data/uploads/.gitkeep
+!data/sample_invoices/.gitkeep
+!data/faiss_index/.gitkeep
+!data/email_inbox/.gitkeep
+!models/.gitkeep
+!logs/.gitkeep

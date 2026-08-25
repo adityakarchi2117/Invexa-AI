@@ -44,7 +44,17 @@ class EmbeddingEngine:
                 from sentence_transformers import SentenceTransformer
                 self._model = SentenceTransformer(self.model_name)
                 # Update dimension from the model
-                self._dimension = self._model.get_sentence_embedding_dimension()
+                model_dim = self._model.get_sentence_embedding_dimension()
+                # Check for dimension mismatch with already-loaded FAISS index
+                if self._index is not None and self._index.d != model_dim:
+                    logger.warning(
+                        f"Embedding dimension mismatch: model={model_dim}, "
+                        f"index={self._index.d}. Resetting FAISS index."
+                    )
+                    self._index = None
+                    self._id_map = {}
+                    self._invoice_texts = {}
+                self._dimension = model_dim
                 logger.info(
                     f"Loaded embedding model: {self.model_name} "
                     f"(dim={self._dimension})"

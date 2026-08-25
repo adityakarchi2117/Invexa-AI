@@ -10,6 +10,7 @@ The final score is a weighted average of individual checks:
   - Autoencoder anomaly       (weight: 0.15)
 """
 
+import math
 from typing import Dict, Any, List, Optional
 from loguru import logger
 
@@ -27,13 +28,14 @@ class FraudScorer:
     all detection sub-modules including the PyTorch autoencoder.
     """
 
-    # Weight each sub-module's contribution to main fraud score
+    # Weight each sub-module's contribution to main fraud score.
+    # Duplicate weight reduced from 0.30 — raw similarity was inflating scores.
     WEIGHTS = {
-        "duplicate": 0.30,
-        "gst": 0.18,
-        "amount": 0.22,
-        "vendor": 0.15,
-        "autoencoder": 0.15,
+        "duplicate": 0.20,
+        "gst": 0.20,
+        "amount": 0.25,
+        "vendor": 0.17,
+        "autoencoder": 0.18,
     }
 
     def __init__(
@@ -67,9 +69,14 @@ class FraudScorer:
         vendor_result = self.vendor_detector.check_vendor(invoice_data)
         ae_result = self.autoencoder_detector.check_invoice(invoice_data)
 
-        # --- Extract scores ---
+        # --- Extract and normalize scores ---
+        # Duplicate: use binary flag, not raw similarity.
+        # Raw cosine similarity (e.g. 0.60) was inflating fraud scores.
+        dup_score_raw = dup_result["duplicate_score"]
+        dup_score_normalized = 1.0 if dup_result["is_duplicate"] else 0.0
+
         scores = {
-            "duplicate": dup_result["duplicate_score"],
+            "duplicate": dup_score_normalized,
             "gst": gst_result["gst_validity_score"],
             "amount": amt_result["mismatch_score"],
             "vendor": vendor_result["anomaly_score"],
@@ -110,8 +117,8 @@ class FraudScorer:
             "risk_level": risk_level,
             "flags": flags,
 
-            # Individual scores
-            "duplicate_score": scores["duplicate"],
+            # Individual scores (raw values for DB storage / display)
+            "duplicate_score": dup_score_raw,
             "gst_validity_score": scores["gst"],
             "amount_mismatch_score": scores["amount"],
             "vendor_anomaly_score": scores["vendor"],
@@ -147,11 +154,13 @@ class FraudScorer:
 
     def _sanitize_for_json(self, obj: Any) -> Any:
         import numpy as np
-        import numbers
-        if type(obj).__module__ == "numpy":
-            return obj.item()
+        if isinstance(obj, float) and not math.isfinite(obj):
+            return 0.0
         if isinstance(obj, np.generic):
-            return obj.item()
+            val = obj.item()
+            if isinstance(val, float) and not math.isfinite(val):
+                return 0.0
+            return val
         if isinstance(obj, dict):
             return {k: self._sanitize_for_json(v) for k, v in obj.items()}
         if isinstance(obj, list):

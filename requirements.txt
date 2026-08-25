@@ -39,8 +39,9 @@ aiosqlite
 # --- Export ---
 openpyxl
 
-# --- LLM Extraction (Groq) ---
+# --- LLM Extraction ---
 groq>=0.11.0
+google-generativeai>=0.8.0
 
 # --- Utilities ---
 python-dotenv

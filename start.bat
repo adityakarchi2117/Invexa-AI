@@ -9,8 +9,8 @@ echo.
 cd /d "%~dp0"
 
 :: Check if virtual environment exists
-if not exist "venv\Scripts\activate.bat" (
-    echo ❌ Virtual environment not found in "venv".
+if not exist ".venv\Scripts\activate.bat" (
+    echo ❌ Virtual environment not found in ".venv".
     echo Please create it and install requirements first.
     pause
     exit /b 1
@@ -18,7 +18,7 @@ if not exist "venv\Scripts\activate.bat" (
 
 :: Start FastAPI Backend in a new terminal window
 echo 🔧 Launching FastAPI Backend...
-start "Invexa-AI Backend (FastAPI)" cmd /k "call venv\Scripts\activate && python -m uvicorn backend.api.main:app --host 0.0.0.0 --port 8000 --reload"
+start "Invexa-AI Backend (FastAPI)" cmd /k "call .venv\Scripts\activate && python -m uvicorn backend.api.main:app --host 0.0.0.0 --port 8000 --reload"
 
 :: Wait for a few seconds to let the backend initialize
 echo ⏳ Waiting 5 seconds for backend to start...
@@ -26,7 +26,7 @@ timeout /t 5 /nobreak > nul
 
 :: Start Streamlit Frontend in another new terminal window
 echo 🎨 Launching Streamlit Frontend...
-start "Invexa-AI Frontend (Streamlit)" cmd /k "call venv\Scripts\activate && streamlit run frontend\streamlit_app.py"
+start "Invexa-AI Frontend (Streamlit)" cmd /k "call .venv\Scripts\activate && streamlit run frontend\streamlit_app.py"
 
 echo.
 echo ✅ Setup complete! 

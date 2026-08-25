@@ -235,6 +235,10 @@ class AutoencoderAnomalyDetector:
             }
 
         total = invoice_data.get("total_amount")
+        try:
+            total = float(total) if total is not None else None
+        except (ValueError, TypeError):
+            total = None
         if total is None or total <= 0:
             return {
                 "is_anomaly": False,
@@ -247,10 +251,19 @@ class AutoencoderAnomalyDetector:
         features_norm = self._normalize(features.reshape(1, -1))
 
         self._model.eval()
-        with torch.no_grad():
-            tensor_x = torch.FloatTensor(features_norm).to(self._device)
-            reconstructed = self._model(tensor_x)
-            error = float(torch.mean((tensor_x - reconstructed) ** 2).item())
+        try:
+            with torch.no_grad():
+                tensor_x = torch.FloatTensor(features_norm).to(self._device)
+                reconstructed = self._model(tensor_x)
+                error = float(torch.mean((tensor_x - reconstructed) ** 2).item())
+        except Exception as e:
+            logger.debug(f"Autoencoder forward pass failed: {e}")
+            return {
+                "is_anomaly": False,
+                "anomaly_score": 0.0,
+                "reconstruction_error": 0.0,
+                "details": f"Autoencoder inference error: {e}",
+            }
 
         is_anomaly = error > self._threshold
         # Normalize score to 0-1 range

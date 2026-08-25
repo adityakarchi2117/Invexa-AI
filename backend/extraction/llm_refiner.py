@@ -4,15 +4,8 @@ import json
 from loguru import logger
 from typing import Dict, Any
 
-def is_date(val: str) -> bool:
-    if not val or not isinstance(val, str):
-        return False
-    return bool(re.search(r"\d{1,2}/\d{1,2}/\d{2,4}|\d{4}-\d{2}-\d{2}", val))
+from backend.extraction.field_validators import is_date, is_amount
 
-def is_amount(val: str) -> bool:
-    if not val or not isinstance(val, str):
-        return False
-    return bool(re.search(r"\d+[,\.]?\d*", val)) and "/" not in val
 
 class LLMRefiner:
     """

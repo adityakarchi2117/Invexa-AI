@@ -427,6 +427,52 @@ with st.expander("⚙️ System Tools & Quick Actions", expanded=False):
                     time.sleep(1)
                     st.rerun()
 
+    # --- System Diagnostics Status ---
+    st.markdown('<div class="gradient-divider"></div>', unsafe_allow_html=True)
+    st.markdown("#### 🩺 System Diagnostics")
+
+    diag = api_call("/api/diagnostics")
+    if diag:
+        d1, d2, d3, d4 = st.columns(4)
+        with d1:
+            st.markdown("**OCR Engines**")
+            st.markdown(f"{'✅' if diag.get('easyocr_available') else '❌'} EasyOCR")
+            st.markdown(f"{'✅' if diag.get('tesseract_available') else '❌'} Tesseract")
+        with d2:
+            st.markdown("**Dependencies**")
+            st.markdown(f"{'✅' if diag.get('pdf_support') else '❌'} PDF Support (PyMuPDF)")
+            st.markdown(f"{'✅' if diag.get('faiss_available') else '❌'} FAISS Vector Search")
+            st.markdown(f"{'✅' if diag.get('torch_available') else '❌'} PyTorch (Autoencoder)")
+        with d3:
+            st.markdown("**LLM API Keys**")
+            st.markdown(f"{'✅' if diag.get('groq_key_set') else '❌'} Groq API Key")
+            st.markdown(f"{'✅' if diag.get('openai_key_set') else '❌'} OpenAI API Key")
+            st.markdown(f"{'✅' if diag.get('gemini_key_set') else '❌'} Gemini API Key")
+        with d4:
+            mode = diag.get("llm_extraction_mode", "local_regex")
+            mode_labels = {
+                "groq_llm": "🟢 Groq LLM",
+                "openai_llm": "🟢 OpenAI LLM",
+                "gemini_llm": "🟢 Gemini LLM",
+                "local_regex": "🟡 Local Regex",
+            }
+            st.markdown("**Extraction Mode**")
+            st.markdown(f"**{mode_labels.get(mode, mode)}**")
+
+        # Show degraded mode warning
+        if diag.get("llm_extraction_mode") == "local_regex":
+            st.warning(
+                "⚠️ **Degraded Mode** — No LLM API key is configured. "
+                "Extraction is using local regex-only fallback which may have lower accuracy. "
+                "Set `GROQ_API_KEY`, `OPENAI_API_KEY`, or `GEMINI_API_KEY` in your `.env` file for best results."
+            )
+        if diag.get("warnings"):
+            with st.expander(f"⚠️ {len(diag['warnings'])} Warning(s)", expanded=False):
+                for w in diag["warnings"]:
+                    st.caption(f"• {w}")
+    else:
+        st.warning("Cannot reach API server — diagnostics unavailable.")
+
 st.markdown('<div class="gradient-divider"></div>', unsafe_allow_html=True)
 
 # ============================
@@ -481,7 +527,18 @@ if page == "📤 Upload Invoice":
 
         with col2:
             st.markdown("### 🔧 Processing Options")
-            ocr_backend = st.selectbox("OCR Engine", ["easyocr", "tesseract"])
+            ocr_backend = st.selectbox("OCR Engine", ["easyocr", "tesseract"], key="single_ocr_backend")
+            extraction_mode = st.selectbox(
+                "Extraction Model",
+                ["auto", "groq", "gemini", "regex"],
+                format_func=lambda x: {
+                    "auto":   "🤖 Auto (Groq → Gemini → Regex)",
+                    "groq":   "⚡ Groq (LLaMA 3.3)",
+                    "gemini": "✨ Gemini 1.5 Flash",
+                    "regex":  "🔤 Regex Only (local, no LLM)",
+                }[x],
+                key="single_extraction_mode",
+            )
             use_layoutlm = st.checkbox("Enable LayoutLM (Spatial Extraction)", value=False, help="Uses AI Document QA for higher accuracy but takes longer.")
             auto_classify = st.checkbox("Auto-classify expense", value=True)
             run_fraud = st.checkbox("Run fraud detection", value=True)
@@ -494,7 +551,7 @@ if page == "📤 Upload Invoice":
                     time.sleep(0.3)
 
                     result = api_call(
-                        f"/api/upload?use_layoutlm={'true' if use_layoutlm else 'false'}&ocr_backend={ocr_backend}",
+                        f"/api/upload?use_layoutlm={'true' if use_layoutlm else 'false'}&ocr_backend={ocr_backend}&extraction_mode={extraction_mode}",
                         method="POST",
                         files={"file": (uploaded_file.name, uploaded_file.getvalue(), uploaded_file.type or "application/octet-stream")},
                     )
@@ -570,6 +627,18 @@ if page == "📤 Upload Invoice":
         st.markdown("Upload multiple invoice files at once for batch processing.")
         
         use_layoutlm_bulk = st.checkbox("Enable LayoutLM (Spatial Extraction)", value=False, key="bulk_layoutlm_check")
+        ocr_backend_bulk = st.selectbox("OCR Engine", ["easyocr", "tesseract"], key="bulk_ocr_backend")
+        extraction_mode_bulk = st.selectbox(
+            "Extraction Model",
+            ["auto", "groq", "gemini", "regex"],
+            format_func=lambda x: {
+                "auto":   "🤖 Auto (Groq → Gemini → Regex)",
+                "groq":   "⚡ Groq (LLaMA 3.3)",
+                "gemini": "✨ Gemini 1.5 Flash",
+                "regex":  "🔤 Regex Only (local, no LLM)",
+            }[x],
+            key="bulk_extraction_mode",
+        )
 
         bulk_files = st.file_uploader(
             "Select multiple invoice files",
@@ -593,7 +662,7 @@ if page == "📤 Upload Invoice":
 
                 with st.spinner(f"Processing {len(bulk_files)} invoices..."):
                     try:
-                        url = f"{API_BASE}/api/upload-bulk?use_layoutlm={'true' if use_layoutlm_bulk else 'false'}&ocr_backend={ocr_backend}"
+                        url = f"{API_BASE}/api/upload-bulk?use_layoutlm={'true' if use_layoutlm_bulk else 'false'}&ocr_backend={ocr_backend_bulk}&extraction_mode={extraction_mode_bulk}"
                         resp = HTTP.post(url, files=files_list, timeout=300)
                         resp.raise_for_status()
                         result = resp.json()

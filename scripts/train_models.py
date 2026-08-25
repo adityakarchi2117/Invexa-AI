@@ -10,6 +10,10 @@ Run this after generating sample data:
 """
 
 import sys
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
+if hasattr(sys.stderr, "reconfigure"):
+    sys.stderr.reconfigure(encoding="utf-8")
 import csv
 from pathlib import Path
 
@@ -47,7 +51,7 @@ def load_sample_metadata() -> list:
                 "total_amount": float(row["total"]),
                 "subtotal": float(row["subtotal"]),
                 "tax_amount": float(row["tax_amount"]),
-                "raw_text": f"{row['vendor_name']} invoice {row['invoice_number']} {row['category']}",
+                "raw_text": f"{row['vendor_name']} invoice {row['invoice_number']} total {row['total']}",
                 "is_fraud": row["is_fraud"] == "True",
             })
     return invoices
@@ -67,7 +71,10 @@ def train_expense_classifier(invoices: list):
         return
 
     print(f"  Accuracy:        {metrics['accuracy']:.4f}")
-    print(f"  CV Mean:         {metrics['cv_mean']:.4f} ± {metrics['cv_std']:.4f}")
+    if metrics.get('cv_mean') is not None:
+        print(f"  CV Mean:         {metrics['cv_mean']:.4f} ± {metrics['cv_std']:.4f}")
+    else:
+        print(f"  CV Mean:         N/A (sparse class counts)")
     print(f"  Samples:         {metrics['n_samples']}")
     print(f"  Categories:      {metrics['n_classes']}")
     print(f"  Classes:         {', '.join(metrics['classes'])}")

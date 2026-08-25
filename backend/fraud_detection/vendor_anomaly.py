@@ -99,6 +99,16 @@ class VendorAnomalyDetector:
             self._feature_matrix
         )
 
+        # Clamp contamination for small datasets to avoid sklearn warnings
+        n = len(self._vendor_names)
+        effective_contamination = min(self.contamination, max(0.01, (n - 1) / (2 * n)))
+        if effective_contamination != self.contamination:
+            self.model = IsolationForest(
+                contamination=effective_contamination,
+                n_estimators=100,
+                random_state=42,
+            )
+
         # Fit Isolation Forest
         self.model.fit(self._feature_matrix_scaled)
         self._is_fitted = True

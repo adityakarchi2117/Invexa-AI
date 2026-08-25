@@ -267,9 +267,13 @@ def process_single_file(
     file_ext: str,
     use_layoutlm: bool = False,
     ocr_backend: str = "easyocr",
+    extraction_mode: str = "auto",
 ) -> dict:
     """
     Process a single invoice file through the full pipeline.
+
+    Args:
+        extraction_mode: One of 'auto', 'groq', 'gemini', 'regex'.
 
     Returns the complete result dict including extracted data,
     fraud results, and metadata.
@@ -345,7 +349,7 @@ def process_single_file(
             except Exception as e:
                 logger.error(f"LayoutLM image extract failed: {e}")
 
-    extracted = field_extractor.extract(raw_text)
+    extracted = field_extractor.extract(raw_text, extraction_mode=extraction_mode)
     if use_layoutlm and layoutlm_result:
         extracted = _merge_extracted_fields(extracted, layoutlm_result)
 
@@ -475,12 +479,19 @@ async def upload_invoice(
     file: UploadFile = File(...),
     use_layoutlm: bool = Query(False, description="Enable LayoutLM spatial extraction"),
     ocr_backend: str = Query("easyocr", pattern="^(easyocr|tesseract)$", description="OCR backend"),
+    extraction_mode: str = Query("auto", pattern="^(auto|groq|gemini|regex)$", description="LLM extraction mode"),
 ):
     """
     Upload an invoice document, process it through the full pipeline:
     OCR → Field Extraction → Classification → Fraud Check → Embedding.
 
     Accepts: PDF, PNG, JPG, JPEG, TIFF, BMP
+
+    extraction_mode:
+      - auto   → Groq → Gemini → regex (default)
+      - groq   → Groq LLM only
+      - gemini → Google Gemini only
+      - regex  → local regex, no LLM
     """
     ext = Path(file.filename).suffix.lower()
     if ext not in ALLOWED_EXTENSIONS:
@@ -491,7 +502,10 @@ async def upload_invoice(
 
     try:
         content = await file.read()
-        result = process_single_file(file.filename, content, ext, use_layoutlm, ocr_backend=ocr_backend)
+        result = process_single_file(
+            file.filename, content, ext, use_layoutlm,
+            ocr_backend=ocr_backend, extraction_mode=extraction_mode,
+        )
         return JSONResponse(content=result)
     except HTTPException:
         raise
@@ -506,6 +520,7 @@ async def upload_bulk(
     files: List[UploadFile] = File(...),
     use_layoutlm: bool = Query(False, description="Enable LayoutLM spatial extraction"),
     ocr_backend: str = Query("easyocr", pattern="^(easyocr|tesseract)$", description="OCR backend"),
+    extraction_mode: str = Query("auto", pattern="^(auto|groq|gemini|regex)$", description="LLM extraction mode"),
 ):
     """
     Bulk upload multiple invoice files.
@@ -522,7 +537,10 @@ async def upload_bulk(
 
         try:
             content = await file.read()
-            result = process_single_file(file.filename, content, ext, use_layoutlm, ocr_backend=ocr_backend)
+            result = process_single_file(
+                file.filename, content, ext, use_layoutlm,
+                ocr_backend=ocr_backend, extraction_mode=extraction_mode,
+            )
             result["file_name"] = file.filename
             results.append(result)
         except Exception as e:
@@ -583,7 +601,8 @@ async def upload_csv(file: UploadFile = File(...)):
                 "sgst": safe_float(row.get("sgst")),
                 "igst": safe_float(row.get("igst")),
                 "expense_category": row.get("expense_category", row.get("category", "")).strip() or None,
-                "file_name": file.filename,
+                # Guard: file_name has a NOT NULL constraint — fall back if filename is empty
+                "file_name": file.filename or "csv_import",
                 "raw_text": str(row),
                 "source_type": "csv",
                 "extracted_json": {
@@ -595,12 +614,18 @@ async def upload_csv(file: UploadFile = File(...)):
             inv_dict = db.add_invoice(invoice_data)
             imported.append(inv_dict)
 
-        # Run fraud scoring on imported invoices
+        # Run fraud scoring on imported invoices.
+        # Load ALL existing invoices (not just the batch) so duplicate detection
+        # compares against the full history, and exclude each invoice from its own
+        # comparison set to avoid self-matches.
+        all_existing = db.get_all_invoices(limit=5000)
         if len(imported) >= 5:
-            fraud_scorer.vendor_detector.fit(imported)
-            fraud_scorer.duplicate_detector.load_existing_invoices(imported)
+            fraud_scorer.vendor_detector.fit(all_existing)
 
+        imported_ids = {inv["id"] for inv in imported}
         for inv in imported:
+            other_invoices = [i for i in all_existing if i["id"] != inv["id"]]
+            fraud_scorer.duplicate_detector.load_existing_invoices(other_invoices)
             fraud_result = fraud_scorer.score_invoice(inv)
             fraud_db_data = {
                 "invoice_id": inv["id"],
@@ -1000,14 +1025,121 @@ async def trigger_email_ingestion():
 
 
 # ============================
+# System Diagnostics
+# ============================
+
+def _run_preflight_checks() -> dict:
+    """Run pre-flight dependency and API-key diagnostics. Returns a status dict."""
+    status = {
+        "pdf_support": False,
+        "tesseract_available": False,
+        "easyocr_available": False,
+        "groq_key_set": False,
+        "openai_key_set": False,
+        "gemini_key_set": False,
+        "llm_extraction_mode": "local_regex",
+        "faiss_available": False,
+        "torch_available": False,
+        "warnings": [],
+    }
+
+    # PDF support (PyMuPDF)
+    try:
+        import fitz  # noqa: F401
+        status["pdf_support"] = True
+    except ImportError:
+        status["warnings"].append("PyMuPDF (fitz) is not installed — PDF uploads will fail.")
+
+    # Tesseract
+    tesseract_cmd = config.TESSERACT_CMD
+    if os.path.exists(tesseract_cmd) or shutil.which("tesseract"):
+        status["tesseract_available"] = True
+    else:
+        status["warnings"].append(f"Tesseract OCR not found at '{tesseract_cmd}' — Tesseract backend unavailable.")
+
+    # EasyOCR
+    try:
+        import easyocr  # noqa: F401
+        status["easyocr_available"] = True
+    except ImportError:
+        status["warnings"].append("EasyOCR is not installed — EasyOCR backend unavailable.")
+
+    # LLM API Keys
+    groq_key = os.environ.get("GROQ_API_KEY", "")
+    openai_key = os.environ.get("OPENAI_API_KEY", "")
+    gemini_key = os.environ.get("GEMINI_API_KEY", "")
+
+    if groq_key and groq_key != "your_key_here":
+        status["groq_key_set"] = True
+    if openai_key and openai_key != "your_key_here":
+        status["openai_key_set"] = True
+    if gemini_key and gemini_key != "your_key_here":
+        status["gemini_key_set"] = True
+
+    if status["groq_key_set"]:
+        status["llm_extraction_mode"] = "groq_llm"
+    elif status["openai_key_set"]:
+        status["llm_extraction_mode"] = "openai_llm"
+    elif status["gemini_key_set"]:
+        status["llm_extraction_mode"] = "gemini_llm"
+    else:
+        status["warnings"].append(
+            "No LLM API key configured (GROQ_API_KEY / OPENAI_API_KEY / GEMINI_API_KEY). "
+            "Extraction will use local regex-only fallback with lower accuracy."
+        )
+
+    # FAISS
+    try:
+        import faiss  # noqa: F401
+        status["faiss_available"] = True
+    except ImportError:
+        status["warnings"].append("FAISS is not installed — vector search will use numpy fallback.")
+
+    # PyTorch
+    try:
+        import torch  # noqa: F401
+        status["torch_available"] = True
+    except ImportError:
+        status["warnings"].append("PyTorch is not installed — autoencoder anomaly detection disabled.")
+
+    return status
+
+
+# Cache the diagnostics result at module level (refreshed on restart)
+_system_diagnostics: dict = {}
+
+
+@app.get("/api/diagnostics")
+async def get_diagnostics():
+    """Return system dependency and configuration diagnostics."""
+    return _system_diagnostics
+
+
+# ============================
 # Startup / Shutdown
 # ============================
 
 @app.on_event("startup")
 async def startup_event():
-    """Initialize services on startup."""
+    """Initialize services on startup with pre-flight checks."""
+    global _system_diagnostics
     logger.info("🚀 Invoice Processing System API v2.0 starting up...")
     db.init_db()
+
+    # Run pre-flight diagnostics
+    _system_diagnostics.update(_run_preflight_checks())
+
+    # Log diagnostics summary
+    for warning in _system_diagnostics.get("warnings", []):
+        logger.warning(f"⚠️  {warning}")
+
+    mode = _system_diagnostics.get("llm_extraction_mode", "local_regex")
+    logger.info(f"📋 Extraction mode: {mode}")
+    logger.info(f"📄 PDF support: {'✅' if _system_diagnostics.get('pdf_support') else '❌'}")
+    logger.info(f"🔍 Tesseract: {'✅' if _system_diagnostics.get('tesseract_available') else '❌'}")
+    logger.info(f"🔍 EasyOCR: {'✅' if _system_diagnostics.get('easyocr_available') else '❌'}")
+    logger.info(f"🧠 PyTorch: {'✅' if _system_diagnostics.get('torch_available') else '❌'}")
+    logger.info(f"📊 FAISS: {'✅' if _system_diagnostics.get('faiss_available') else '❌'}")
     logger.info("✅ System ready.")
 
 

@@ -168,8 +168,15 @@ class DuplicateDetector:
         inv_num = invoice_data.get("invoice_number")
         if not inv_num:
             return None
+        inv_num_normalized = str(inv_num).strip().lower()
         for fp in self._existing_fingerprints:
-            if f"Invoice: {inv_num}" in fp["fingerprint"]:
+            # Extract the invoice number from the fingerprint string
+            # Format is "Invoice: XXX | Vendor: ..."
+            fp_text = fp["fingerprint"]
+            fp_inv = ""
+            if fp_text.startswith("Invoice: "):
+                fp_inv = fp_text.split(" | ")[0].replace("Invoice: ", "").strip().lower()
+            if fp_inv and fp_inv == inv_num_normalized:
                 return {
                     "is_duplicate": True,
                     "duplicate_score": 1.0,

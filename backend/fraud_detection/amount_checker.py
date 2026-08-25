@@ -57,7 +57,8 @@ class AmountChecker:
             ("sgst", sgst),
             ("igst", igst),
         ]:
-            if value is not None and value < 0:
+            # Type safety: ensure value is numeric before comparison
+            if value is not None and isinstance(value, (int, float)) and value < 0:
                 issues.append(f"{field_name} is negative: {value}")
                 severity_total += 0.4
 

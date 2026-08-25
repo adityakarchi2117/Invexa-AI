@@ -197,26 +197,83 @@ class FieldExtractor:
             logger.warning(f"Groq LLM extraction failed: {e}")
             return {}
 
-    def extract_fields_llm(self, ocr_text: str) -> dict:
+    @staticmethod
+    def _call_gemini(ocr_text: str) -> dict:
+        """Call Google Gemini API for LLM-assisted extraction."""
+        try:
+            import google.generativeai as genai
+            gemini_key = os.environ.get("GEMINI_API_KEY", "")
+            genai.configure(api_key=gemini_key)
+            model = genai.GenerativeModel(
+                "gemini-1.5-flash",
+                system_instruction=LLM_SYSTEM_PROMPT,
+                generation_config={
+                    "response_mime_type": "application/json",
+                    "temperature": 0.0,
+                },
+            )
+            prompt = LLM_USER_PROMPT_TEMPLATE.replace(
+                "{ocr_text}", ocr_text[:config.LLM_MAX_OCR_CHARS]
+            )
+            response = model.generate_content(prompt)
+            return json.loads(response.text)
+        except Exception as e:
+            logger.warning(f"Gemini LLM extraction failed: {e}")
+            return {}
+
+    def extract_fields_llm(self, ocr_text: str, mode: str = "auto") -> dict:
         """
         Primary: LLM-assisted extraction (accurate, layout-agnostic).
-        Falls back to regex extraction on API failure.
+
+        Args:
+            ocr_text: Raw OCR text from the invoice.
+            mode: Extraction mode — one of:
+                'auto'   → try Groq, then Gemini, then regex
+                'groq'   → Groq only, no fallback to Gemini
+                'gemini' → Gemini only, no fallback to Groq
+                'regex'  → local regex only (no LLM)
         """
-        if not config.LLM_EXTRACTION_ENABLED:
+        if not config.LLM_EXTRACTION_ENABLED or mode == "regex":
+            logger.info("Extraction mode: regex (local)")
             return self._extract_regex(ocr_text)
 
-        api_key = os.environ.get("GROQ_API_KEY", "")
-        if not api_key or api_key == "your_key_here":
-            logger.debug("No valid GROQ_API_KEY — using regex extraction.")
-            return self._extract_regex(ocr_text)
+        groq_key = os.environ.get("GROQ_API_KEY", "")
+        gemini_key = os.environ.get("GEMINI_API_KEY", "")
 
-        llm_result = self._call_groq(ocr_text)
-        if not llm_result:
-            logger.info("LLM returned empty — falling back to regex extraction.")
-            return self._extract_regex(ocr_text)
+        # --- Groq ---
+        if mode in ("auto", "groq"):
+            if groq_key and groq_key != "your_key_here":
+                llm_result = self._call_groq(ocr_text)
+                if llm_result:
+                    logger.info("Extraction mode: groq")
+                    return self._flatten_llm_result(llm_result)
+                if mode == "groq":
+                    logger.warning("Groq returned empty and mode=groq — falling back to regex.")
+                    return self._extract_regex(ocr_text)
+                logger.info("Groq returned empty — trying Gemini fallback.")
+            elif mode == "groq":
+                logger.warning("mode=groq requested but GROQ_API_KEY not set — falling back to regex.")
+                return self._extract_regex(ocr_text)
 
-        # Flatten LLM schema into our internal flat schema
-        return self._flatten_llm_result(llm_result)
+        # --- Gemini ---
+        if mode in ("auto", "gemini"):
+            if gemini_key and gemini_key != "your_key_here":
+                llm_result = self._call_gemini(ocr_text)
+                if llm_result:
+                    logger.info("Extraction mode: gemini")
+                    return self._flatten_llm_result(llm_result)
+                if mode == "gemini":
+                    logger.warning("Gemini returned empty and mode=gemini — falling back to regex.")
+                    return self._extract_regex(ocr_text)
+                logger.info("Gemini returned empty — falling back to regex extraction.")
+            elif mode == "gemini":
+                logger.warning("mode=gemini requested but GEMINI_API_KEY not set — falling back to regex.")
+                return self._extract_regex(ocr_text)
+
+        if mode == "auto" and not groq_key and not gemini_key:
+            logger.debug("No valid LLM API key — using regex extraction.")
+
+        return self._extract_regex(ocr_text)
 
     def _flatten_llm_result(self, llm: dict) -> dict:
         """Convert the nested LLM JSON schema into our flat internal format."""
@@ -274,28 +331,42 @@ class FieldExtractor:
 
     @staticmethod
     def auto_repair_amounts(data: dict) -> dict:
-        """Auto-fill missing amount fields from available data."""
+        """
+        Auto-fill missing amount fields from available data.
+
+        Rules:
+        1. total = subtotal + cgst + sgst + igst  (if components exist)
+        2. subtotal = total - known taxes          (if total + taxes exist)
+        3. tax_amount = sum of cgst + sgst + igst  (if components exist)
+        4. NEVER fabricate tax breakdowns (cgst/sgst) from total - subtotal.
+           That would destroy the amount-tampering fraud signal.
+        """
         sub = data.get("subtotal")
-        cgst = data.get("cgst", 0) or 0
-        sgst = data.get("sgst", 0) or 0
-        igst = data.get("igst", 0) or 0
+        cgst = data.get("cgst") or 0
+        sgst = data.get("sgst") or 0
+        igst = data.get("igst") or 0
         total = data.get("total_amount")
+        tax = data.get("tax_amount")
         repaired = []
 
-        if sub and not total:
-            data["total_amount"] = sub + cgst + sgst + igst
+        known_tax = cgst + sgst + igst
+
+        # Infer tax_amount from components
+        if tax is None and known_tax > 0:
+            data["tax_amount"] = known_tax
+            repaired.append("tax_amount")
+
+        # Infer total from subtotal + taxes
+        if not total and sub and known_tax >= 0:
+            data["total_amount"] = sub + known_tax
             repaired.append("total_amount")
 
-        if total and sub and not cgst and not igst:
-            tax = total - sub
-            if tax > 0:
-                data["cgst"] = round(tax / 2, 2)
-                data["sgst"] = round(tax / 2, 2)
-                repaired.extend(["cgst", "sgst"])
-
-        if total and not sub and (cgst or sgst or igst):
-            data["subtotal"] = total - cgst - sgst - igst
-            repaired.append("subtotal")
+        # Infer subtotal from total - taxes
+        if not sub and total and known_tax > 0:
+            inferred_sub = total - known_tax
+            if inferred_sub > 0:
+                data["subtotal"] = round(inferred_sub, 2)
+                repaired.append("subtotal")
 
         if repaired:
             data["_repaired_fields"] = repaired
@@ -572,18 +643,23 @@ class FieldExtractor:
     # Main Extraction Entry Point
     # ============================
 
-    def extract(self, raw_text: str) -> Dict[str, Any]:
+    def extract(self, raw_text: str, extraction_mode: str = "auto") -> Dict[str, Any]:
         """
         Extract structured fields from raw OCR text.
 
-        Tries LLM extraction first (if enabled), then falls back to regex.
+        Args:
+            raw_text: Raw OCR text from the invoice.
+            extraction_mode: One of 'auto', 'groq', 'gemini', 'regex'.
+                - 'auto'   → Groq → Gemini → regex (default)
+                - 'groq'   → Groq LLM only
+                - 'gemini' → Gemini LLM only
+                - 'regex'  → local regex, no LLM calls
         """
         if not raw_text or not raw_text.strip():
             logger.warning("Empty text provided for field extraction.")
             return self._empty_result()
 
-        # Try LLM extraction first
-        result = self.extract_fields_llm(raw_text)
+        result = self.extract_fields_llm(raw_text, mode=extraction_mode)
 
         # Add fingerprint for template caching
         result["_layout_fingerprint"] = self.fingerprint_layout(raw_text)
