@@ -261,95 +261,68 @@ def _normalize_ocr_result(result) -> tuple:
     return text or "", float(confidence or 0.0), detections
 
 
-def process_single_file(
-    file_name: str,
-    file_content: bytes,
-    file_ext: str,
-    use_layoutlm: bool = False,
-    ocr_backend: str = "easyocr",
-    extraction_mode: str = "auto",
+def _detect_invoice_segments(page_texts: list[str]) -> list[list[int]]:
+    """
+    Given per-page OCR texts, detect invoice boundaries and return
+    groups of page indices that belong to the same invoice.
+
+    Heuristic: a page starts a new invoice if it contains an
+    'Invoice Number' / 'Invoice No' / 'Bill No' pattern.
+    Pages without such a pattern are appended to the previous group.
+
+    Returns:
+        List of page-index groups, e.g. [[0], [1]] for two invoices
+        on two pages, or [[0, 1]] for one invoice spanning two pages.
+    """
+    import re
+    invoice_header_re = re.compile(
+        r"(?:invoice|bill|memo)\s*(?:no\.?|number|#|num)[:\s]",
+        re.IGNORECASE,
+    )
+
+    groups: list[list[int]] = []
+    for idx, text in enumerate(page_texts):
+        if invoice_header_re.search(text) or idx == 0:
+            # This page starts a new invoice
+            groups.append([idx])
+        else:
+            # Continuation of the previous invoice
+            if groups:
+                groups[-1].append(idx)
+            else:
+                groups.append([idx])
+
+    return groups
+
+
+def _process_invoice_segment(
+    raw_text: str,
+    ocr_confidence: float,
+    upload_name: str,
+    upload_path,
+    page_count: int,
+    start_time: float,
+    use_layoutlm: bool,
+    layoutlm_result,
+    extraction_mode: str,
+    page_img=None,
 ) -> dict:
     """
-    Process a single invoice file through the full pipeline.
+    Run the full extraction → classification → fraud → embedding pipeline
+    on a single invoice segment's OCR text.
 
-    Args:
-        extraction_mode: One of 'auto', 'groq', 'gemini', 'regex'.
-
-    Returns the complete result dict including extracted data,
-    fraud results, and metadata.
+    Returns the result dict for this invoice.
     """
-    start_time = time.time()
-
-    if not file_content:
-        raise HTTPException(status_code=400, detail="Uploaded file is empty")
-
-    # Save file using a safe unique name
-    upload_name = _safe_upload_name(file_name, file_ext)
-    upload_path = config.UPLOAD_DIR / upload_name
-    with open(upload_path, "wb") as f:
-        f.write(file_content)
-
-    page_count = 1
-
-    # Handle PDF
-    layoutlm_result = None
-    if file_ext == ".pdf":
-        try:
-            import fitz
-            import numpy as np
-            import cv2
-            with fitz.open(str(upload_path)) as doc:
-                page_count = len(doc)
-
-                all_text = []
-                all_confidence = []
-
-                # Process each page
-                for page_num in range(min(page_count, 10)):  # Max 10 pages
-                    page = doc.load_page(page_num)
-                    pix = page.get_pixmap(dpi=220)
-                    img_array = np.frombuffer(
-                        pix.samples, dtype=np.uint8
-                    ).reshape(pix.h, pix.w, pix.n)
-
-                    if pix.n == 4:
-                        img_array = cv2.cvtColor(img_array, cv2.COLOR_RGBA2BGR)
-                    elif pix.n == 3:
-                        img_array = cv2.cvtColor(img_array, cv2.COLOR_RGB2BGR)
-                    else:
-                        img_array = cv2.cvtColor(img_array, cv2.COLOR_GRAY2BGR)
-
-                    text, conf, _ = _run_best_ocr(img_array, ocr_backend)
-                    all_text.append(text)
-                    all_confidence.append(conf)
-
-                    if use_layoutlm and layoutlm_result is None and text.strip():
-                        try:
-                            pil_img = Image.fromarray(img_array)
-                            layoutlm_result = layoutlm_extractor.extract(pil_img)
-                        except Exception as e:
-                            logger.error(f"LayoutLM on PDF page failed: {e}")
-
-                raw_text = "\n\n--- PAGE BREAK ---\n\n".join(all_text)
-                ocr_confidence = sum(all_confidence) / len(all_confidence) if all_confidence else 0
-
-        except ImportError:
-            raise HTTPException(
-                status_code=500,
-                detail="PyMuPDF not available for PDF processing.",
-            )
-    else:
-        # Image processing
-        img_array = preprocessor.load_image(str(upload_path))
-        raw_text, ocr_confidence, _ = _run_best_ocr(img_array, ocr_backend)
-        if use_layoutlm:
-            try:
-                pil_img = Image.fromarray(img_array)
-                layoutlm_result = layoutlm_extractor.extract(pil_img)
-            except Exception as e:
-                logger.error(f"LayoutLM image extract failed: {e}")
-
     extracted = field_extractor.extract(raw_text, extraction_mode=extraction_mode)
+
+    # LayoutLM: run on the page image if provided and not already done
+    if use_layoutlm and layoutlm_result is None and page_img is not None:
+        try:
+            pil_img = Image.fromarray(page_img)
+            layoutlm_result = layoutlm_extractor.extract(pil_img)
+        except Exception as e:
+            logger.error(f"LayoutLM extract failed: {e}")
+
     if use_layoutlm and layoutlm_result:
         extracted = _merge_extracted_fields(extracted, layoutlm_result)
 
@@ -458,6 +431,189 @@ def process_single_file(
         "processing_time_ms": processing_time,
         "page_count": page_count,
     }
+
+
+def process_single_file(
+    file_name: str,
+    file_content: bytes,
+    file_ext: str,
+    use_layoutlm: bool = False,
+    ocr_backend: str = "easyocr",
+    extraction_mode: str = "auto",
+) -> dict:
+    """
+    Process a single invoice file through the full pipeline.
+
+    For multi-page PDFs containing multiple invoices (e.g., Amazon order PDFs),
+    each invoice is detected and processed independently.
+
+    Args:
+        extraction_mode: One of 'auto', 'groq', 'gemini', 'regex'.
+
+    Returns:
+        - Single invoice: the result dict (backward compatible).
+        - Multiple invoices: {"status": "success", "invoice_count": N, "invoices": [...]}.
+    """
+    start_time = time.time()
+
+    if not file_content:
+        raise HTTPException(status_code=400, detail="Uploaded file is empty")
+
+    # Save file using a safe unique name
+    upload_name = _safe_upload_name(file_name, file_ext)
+    upload_path = config.UPLOAD_DIR / upload_name
+    with open(upload_path, "wb") as f:
+        f.write(file_content)
+
+    page_count = 1
+
+    # Handle PDF — extract per-page OCR text and images
+    if file_ext == ".pdf":
+        try:
+            import fitz
+            import numpy as np
+            import cv2
+            with fitz.open(str(upload_path)) as doc:
+                page_count = len(doc)
+
+                page_texts = []
+                page_confidences = []
+                page_images = []
+                page_layoutlm_results = []
+
+                # Process each page
+                for page_num in range(min(page_count, 10)):  # Max 10 pages
+                    page = doc.load_page(page_num)
+                    pix = page.get_pixmap(dpi=220)
+                    img_array = np.frombuffer(
+                        pix.samples, dtype=np.uint8
+                    ).reshape(pix.h, pix.w, pix.n)
+
+                    if pix.n == 4:
+                        img_array = cv2.cvtColor(img_array, cv2.COLOR_RGBA2BGR)
+                    elif pix.n == 3:
+                        img_array = cv2.cvtColor(img_array, cv2.COLOR_RGB2BGR)
+                    else:
+                        img_array = cv2.cvtColor(img_array, cv2.COLOR_GRAY2BGR)
+
+                    text, conf, _ = _run_best_ocr(img_array, ocr_backend)
+                    page_texts.append(text)
+                    page_confidences.append(conf)
+                    page_images.append(img_array)
+
+                    # LayoutLM per page
+                    llm_res = None
+                    if use_layoutlm and text.strip():
+                        try:
+                            pil_img = Image.fromarray(img_array)
+                            llm_res = layoutlm_extractor.extract(pil_img)
+                        except Exception as e:
+                            logger.error(f"LayoutLM on PDF page {page_num} failed: {e}")
+                    page_layoutlm_results.append(llm_res)
+
+            # Detect invoice boundaries
+            segments = _detect_invoice_segments(page_texts)
+
+            if len(segments) <= 1:
+                # Single invoice (or single page) — use existing behavior
+                raw_text = "\n\n--- PAGE BREAK ---\n\n".join(page_texts)
+                ocr_confidence = (
+                    sum(page_confidences) / len(page_confidences)
+                    if page_confidences else 0
+                )
+                # Use the first available LayoutLM result
+                layoutlm_result = next(
+                    (r for r in page_layoutlm_results if r is not None), None
+                )
+                return _process_invoice_segment(
+                    raw_text=raw_text,
+                    ocr_confidence=ocr_confidence,
+                    upload_name=upload_name,
+                    upload_path=upload_path,
+                    page_count=page_count,
+                    start_time=start_time,
+                    use_layoutlm=use_layoutlm,
+                    layoutlm_result=layoutlm_result,
+                    extraction_mode=extraction_mode,
+                    page_img=page_images[0] if page_images else None,
+                )
+            else:
+                # Multiple invoices detected — process each segment
+                logger.info(
+                    f"Multi-invoice PDF detected: {len(segments)} invoices "
+                    f"across {page_count} pages"
+                )
+                results = []
+                for seg_idx, page_indices in enumerate(segments):
+                    seg_texts = [page_texts[i] for i in page_indices]
+                    seg_confs = [page_confidences[i] for i in page_indices]
+                    seg_raw = "\n\n--- PAGE BREAK ---\n\n".join(seg_texts)
+                    seg_conf = (
+                        sum(seg_confs) / len(seg_confs) if seg_confs else 0
+                    )
+                    seg_layoutlm = next(
+                        (page_layoutlm_results[i] for i in page_indices
+                         if page_layoutlm_results[i] is not None),
+                        None,
+                    )
+                    seg_img = page_images[page_indices[0]] if page_indices else None
+
+                    logger.info(
+                        f"Processing invoice segment {seg_idx + 1}/{len(segments)} "
+                        f"(pages: {[i+1 for i in page_indices]})"
+                    )
+                    result = _process_invoice_segment(
+                        raw_text=seg_raw,
+                        ocr_confidence=seg_conf,
+                        upload_name=upload_name,
+                        upload_path=upload_path,
+                        page_count=len(page_indices),
+                        start_time=start_time,
+                        use_layoutlm=use_layoutlm,
+                        layoutlm_result=seg_layoutlm,
+                        extraction_mode=extraction_mode,
+                        page_img=seg_img,
+                    )
+                    results.append(result)
+
+                total_time = int((time.time() - start_time) * 1000)
+                return {
+                    "status": "success",
+                    "invoice_count": len(results),
+                    "invoices": results,
+                    "processing_time_ms": total_time,
+                    "page_count": page_count,
+                }
+
+        except ImportError:
+            raise HTTPException(
+                status_code=500,
+                detail="PyMuPDF not available for PDF processing.",
+            )
+    else:
+        # Image processing — always a single invoice
+        img_array = preprocessor.load_image(str(upload_path))
+        raw_text, ocr_confidence, _ = _run_best_ocr(img_array, ocr_backend)
+        layoutlm_result = None
+        if use_layoutlm:
+            try:
+                pil_img = Image.fromarray(img_array)
+                layoutlm_result = layoutlm_extractor.extract(pil_img)
+            except Exception as e:
+                logger.error(f"LayoutLM image extract failed: {e}")
+
+        return _process_invoice_segment(
+            raw_text=raw_text,
+            ocr_confidence=ocr_confidence,
+            upload_name=upload_name,
+            upload_path=upload_path,
+            page_count=page_count,
+            start_time=start_time,
+            use_layoutlm=use_layoutlm,
+            layoutlm_result=layoutlm_result,
+            extraction_mode=extraction_mode,
+            page_img=img_array,
+        )
 
 
 # ============================

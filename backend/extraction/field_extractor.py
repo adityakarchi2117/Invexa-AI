@@ -178,7 +178,7 @@ class FieldExtractor:
             client = Groq(api_key=os.environ.get("GROQ_API_KEY", ""))
             
             completion = client.chat.completions.create(
-                model="llama-3.3-70b-versatile",
+                model="openai/gpt-oss-120b",
                 messages=[
                     {"role": "system", "content": LLM_SYSTEM_PROMPT},
                     {
@@ -201,22 +201,25 @@ class FieldExtractor:
     def _call_gemini(ocr_text: str) -> dict:
         """Call Google Gemini API for LLM-assisted extraction."""
         try:
-            import google.generativeai as genai
+            from google import genai
             gemini_key = os.environ.get("GEMINI_API_KEY", "")
-            genai.configure(api_key=gemini_key)
-            model = genai.GenerativeModel(
-                "gemini-2.0-flash-exp",
-                system_instruction=LLM_SYSTEM_PROMPT,
-                generation_config={
-                    "response_mime_type": "application/json",
-                    "temperature": 0.0,
-                },
-            )
-            prompt = LLM_USER_PROMPT_TEMPLATE.replace(
+            client = genai.Client(api_key=gemini_key)
+            prompt = LLM_SYSTEM_PROMPT + "\n\n" + LLM_USER_PROMPT_TEMPLATE.replace(
                 "{ocr_text}", ocr_text[:config.LLM_MAX_OCR_CHARS]
             )
-            response = model.generate_content(prompt)
-            return json.loads(response.text)
+            response = client.models.generate_content(
+                model="gemini-3.6-flash",
+                contents=prompt,
+                config=genai.types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    temperature=0.0,
+                ),
+            )
+            result = json.loads(response.text)
+            # Gemini sometimes returns a list instead of a dict
+            if isinstance(result, list) and len(result) > 0:
+                result = result[0]
+            return result if isinstance(result, dict) else {}
         except Exception as e:
             logger.warning(f"Gemini LLM extraction failed: {e}")
             return {}
@@ -275,8 +278,13 @@ class FieldExtractor:
 
         return self._extract_regex(ocr_text)
 
-    def _flatten_llm_result(self, llm: dict) -> dict:
+    def _flatten_llm_result(self, llm) -> dict:
         """Convert the nested LLM JSON schema into our flat internal format."""
+        # Handle list responses (e.g. Gemini may return [{...}])
+        if isinstance(llm, list):
+            llm = llm[0] if len(llm) > 0 and isinstance(llm[0], dict) else {}
+        if not isinstance(llm, dict):
+            llm = {}
         vendor = llm.get("vendor") or {}
         amounts = llm.get("amounts") or {}
         result = {

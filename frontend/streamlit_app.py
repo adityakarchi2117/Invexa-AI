@@ -533,8 +533,8 @@ if page == "📤 Upload Invoice":
                 ["auto", "groq", "gemini", "regex"],
                 format_func=lambda x: {
                     "auto":   "🤖 Auto (Groq → Gemini → Regex)",
-                    "groq":   "⚡ Groq (LLaMA 3.3)",
-                    "gemini": "✨ Gemini 1.5 Flash",
+                    "groq":   "⚡ Groq (GPT-OSS 120B)",
+                    "gemini": "✨ Gemini 3.6 Flash",
                     "regex":  "🔤 Regex Only (local, no LLM)",
                 }[x],
                 key="single_extraction_mode",
@@ -562,58 +562,111 @@ if page == "📤 Upload Invoice":
 
                 if result and result.get("status") == "success":
                     st.cache_data.clear()
-                    st.success("✅ Invoice processed successfully!")
 
-                    # Results metrics
-                    c1, c2, c3, c4 = st.columns(4)
-                    with c1:
-                        st.metric("OCR Confidence", f"{result.get('ocr_confidence', 0) * 100:.1f}%")
-                    with c2:
-                        st.metric("Category", result.get("expense_category", "N/A"))
-                    with c3:
-                        fraud = result.get("fraud_result", {})
-                        st.metric("Fraud Score", f"{fraud.get('fraud_score', 0):.2f}")
-                    with c4:
-                        st.metric("Pages", result.get("page_count", 1))
+                    # Determine if multi-invoice response
+                    if "invoices" in result and result.get("invoice_count", 1) > 1:
+                        # Multi-invoice PDF
+                        invoice_count = result["invoice_count"]
+                        st.success(f"✅ {invoice_count} invoices detected and processed from this PDF!")
+                        st.metric("Total Pages", result.get("page_count", 1))
 
-                    # Confidence visualization
-                    st.markdown("### 🎯 Confidence Scores")
-                    extracted = result.get("extracted_data", {})
-                    field_conf = extracted.get("field_confidences", {})
-                    if field_conf:
-                        conf_html = ""
-                        for field, conf_val in field_conf.items():
-                            conf_html += confidence_bar(conf_val, field.replace("_", " ").title())
-                        st.markdown(conf_html, unsafe_allow_html=True)
+                        for inv_idx, inv_result in enumerate(result["invoices"]):
+                            extracted = inv_result.get("extracted_data", {})
+                            fraud = inv_result.get("fraud_result", {})
+                            inv_num = extracted.get("invoice_number", "N/A")
+                            vendor = extracted.get("vendor_name", "N/A")
+                            total = format_currency(extracted.get("total_amount"))
 
-                    # Extracted data
-                    st.markdown("### 📋 Extracted Fields")
-                    col_a, col_b = st.columns(2)
+                            with st.expander(
+                                f"📄 Invoice {inv_idx + 1}: {inv_num} — {vendor} — {total}",
+                                expanded=(inv_idx == 0),
+                            ):
+                                c1, c2, c3 = st.columns(3)
+                                with c1:
+                                    st.metric("OCR Confidence", f"{inv_result.get('ocr_confidence', 0) * 100:.1f}%")
+                                with c2:
+                                    st.metric("Category", inv_result.get("expense_category", "N/A"))
+                                with c3:
+                                    st.metric("Fraud Score", f"{fraud.get('fraud_score', 0):.2f}")
 
-                    with col_a:
-                        st.markdown(f"**Invoice Number:** {extracted.get('invoice_number', 'N/A')}")
-                        st.markdown(f"**Vendor:** {extracted.get('vendor_name', 'N/A')}")
-                        st.markdown(f"**Date:** {extracted.get('invoice_date', 'N/A')}")
-                        st.markdown(f"**GST Number:** {extracted.get('gst_number', 'N/A')}")
+                                col_a, col_b = st.columns(2)
+                                with col_a:
+                                    st.markdown(f"**Invoice Number:** {extracted.get('invoice_number', 'N/A')}")
+                                    st.markdown(f"**Vendor:** {extracted.get('vendor_name', 'N/A')}")
+                                    st.markdown(f"**Date:** {extracted.get('invoice_date', 'N/A')}")
+                                    st.markdown(f"**GST Number:** {extracted.get('gst_number', 'N/A')}")
+                                with col_b:
+                                    st.markdown(f"**Total Amount:** {format_currency(extracted.get('total_amount'))}")
+                                    st.markdown(f"**Subtotal:** {format_currency(extracted.get('subtotal'))}")
+                                    st.markdown(f"**Tax Amount:** {format_currency(extracted.get('tax_amount'))}")
+                                    st.markdown(f"**Processing Time:** {inv_result.get('processing_time_ms', 0)}ms")
 
-                    with col_b:
-                        st.markdown(f"**Total Amount:** {format_currency(extracted.get('total_amount'))}")
-                        st.markdown(f"**Subtotal:** {format_currency(extracted.get('subtotal'))}")
-                        st.markdown(f"**Tax Amount:** {format_currency(extracted.get('tax_amount'))}")
-                        st.markdown(f"**Processing Time:** {result.get('processing_time_ms', 0)}ms")
+                                if fraud.get("flags"):
+                                    st.markdown("#### 🚩 Fraud Flags")
+                                    for flag in fraud["flags"]:
+                                        flag_icons = {
+                                            "DUPLICATE": "🔁",
+                                            "AMOUNT_MISMATCH": "⚠️",
+                                            "SUSPICIOUS_VENDOR": "🏴",
+                                            "INVALID_GST": "❌",
+                                            "AUTOENCODER_ANOMALY": "🧠",
+                                        }
+                                        st.warning(f"{flag_icons.get(flag, '🚩')} {flag}")
 
-                    # Fraud flags
-                    if fraud.get("flags"):
-                        st.markdown("### 🚩 Fraud Flags")
-                        for flag in fraud["flags"]:
-                            flag_icons = {
-                                "DUPLICATE": "🔁",
-                                "AMOUNT_MISMATCH": "⚠️",
-                                "SUSPICIOUS_VENDOR": "🏴",
-                                "INVALID_GST": "❌",
-                                "AUTOENCODER_ANOMALY": "🧠",
-                            }
-                            st.warning(f"{flag_icons.get(flag, '🚩')} {flag}")
+                    else:
+                        # Single invoice (backward compatible)
+                        st.success("✅ Invoice processed successfully!")
+
+                        # Results metrics
+                        c1, c2, c3, c4 = st.columns(4)
+                        with c1:
+                            st.metric("OCR Confidence", f"{result.get('ocr_confidence', 0) * 100:.1f}%")
+                        with c2:
+                            st.metric("Category", result.get("expense_category", "N/A"))
+                        with c3:
+                            fraud = result.get("fraud_result", {})
+                            st.metric("Fraud Score", f"{fraud.get('fraud_score', 0):.2f}")
+                        with c4:
+                            st.metric("Pages", result.get("page_count", 1))
+
+                        # Confidence visualization
+                        st.markdown("### 🎯 Confidence Scores")
+                        extracted = result.get("extracted_data", {})
+                        field_conf = extracted.get("field_confidences", {})
+                        if field_conf:
+                            conf_html = ""
+                            for field, conf_val in field_conf.items():
+                                conf_html += confidence_bar(conf_val, field.replace("_", " ").title())
+                            st.markdown(conf_html, unsafe_allow_html=True)
+
+                        # Extracted data
+                        st.markdown("### 📋 Extracted Fields")
+                        col_a, col_b = st.columns(2)
+
+                        with col_a:
+                            st.markdown(f"**Invoice Number:** {extracted.get('invoice_number', 'N/A')}")
+                            st.markdown(f"**Vendor:** {extracted.get('vendor_name', 'N/A')}")
+                            st.markdown(f"**Date:** {extracted.get('invoice_date', 'N/A')}")
+                            st.markdown(f"**GST Number:** {extracted.get('gst_number', 'N/A')}")
+
+                        with col_b:
+                            st.markdown(f"**Total Amount:** {format_currency(extracted.get('total_amount'))}")
+                            st.markdown(f"**Subtotal:** {format_currency(extracted.get('subtotal'))}")
+                            st.markdown(f"**Tax Amount:** {format_currency(extracted.get('tax_amount'))}")
+                            st.markdown(f"**Processing Time:** {result.get('processing_time_ms', 0)}ms")
+
+                        # Fraud flags
+                        if fraud.get("flags"):
+                            st.markdown("### 🚩 Fraud Flags")
+                            for flag in fraud["flags"]:
+                                flag_icons = {
+                                    "DUPLICATE": "🔁",
+                                    "AMOUNT_MISMATCH": "⚠️",
+                                    "SUSPICIOUS_VENDOR": "🏴",
+                                    "INVALID_GST": "❌",
+                                    "AUTOENCODER_ANOMALY": "🧠",
+                                }
+                                st.warning(f"{flag_icons.get(flag, '🚩')} {flag}")
 
                     with st.expander("🔍 View Raw JSON Response"):
                         clean_res = {k: v for k, v in result.items() if k != "raw_text"}
@@ -633,8 +686,8 @@ if page == "📤 Upload Invoice":
             ["auto", "groq", "gemini", "regex"],
             format_func=lambda x: {
                 "auto":   "🤖 Auto (Groq → Gemini → Regex)",
-                "groq":   "⚡ Groq (LLaMA 3.3)",
-                "gemini": "✨ Gemini 1.5 Flash",
+                "groq":   "⚡ Groq (GPT-OSS 120B)",
+                "gemini": "✨ Gemini 3.6 Flash",
                 "regex":  "🔤 Regex Only (local, no LLM)",
             }[x],
             key="bulk_extraction_mode",

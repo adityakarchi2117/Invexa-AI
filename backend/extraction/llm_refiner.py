@@ -156,15 +156,17 @@ If unsure → leave field empty"""
                 
             # If Google API key, attempt gemini
             elif os.environ.get("GEMINI_API_KEY"):
-                import google.generativeai as genai
-                genai.configure(api_key=os.environ.get("GEMINI_API_KEY"))
-                model = genai.GenerativeModel(
-                    "gemini-2.0-flash-exp",
-                    system_instruction=self.SYSTEM_PROMPT,
-                    generation_config={"response_mime_type": "application/json", "temperature": 0.0}
+                from google import genai
+                client = genai.Client(api_key=os.environ.get("GEMINI_API_KEY"))
+                user_prompt = f"{self.SYSTEM_PROMPT}\n\nPre-extracted data: {json.dumps(pre_extracted)}\n\nOCR Text:\n{raw_text}"
+                resp = client.models.generate_content(
+                    model="gemini-3.6-flash",
+                    contents=user_prompt,
+                    config=genai.types.GenerateContentConfig(
+                        response_mime_type="application/json",
+                        temperature=0.0,
+                    ),
                 )
-                user_prompt = f"Pre-extracted data: {json.dumps(pre_extracted)}\n\nOCR Text:\n{raw_text}"
-                resp = model.generate_content(user_prompt)
                 return json.loads(resp.text)
                 
         except Exception as e:
