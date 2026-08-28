@@ -91,14 +91,16 @@ class OCREngine:
         return cv2.resize(image, (new_w, new_h), interpolation=cv2.INTER_AREA)
 
     @staticmethod
-    def _candidate_variants(image: np.ndarray) -> List[np.ndarray]:
-        """Create a small set of OCR-friendly image variants."""
+    def _candidate_variants(image: np.ndarray, backend: str = "easyocr") -> List[np.ndarray]:
+        """Generate scaled / preprocessed variants to maximise OCR recall."""
         variants: List[np.ndarray] = []
-        if image is None:
-            return variants
-
         base = OCREngine._resize_for_ocr(image)
         variants.append(base)
+
+        # EasyOCR works best directly on the resized base image and handles channels internally.
+        # Running extra variants on CPU causes 3x latency penalty.
+        if backend == "easyocr":
+            return variants
 
         if len(base.shape) == 3:
             gray = cv2.cvtColor(base, cv2.COLOR_BGR2GRAY)
@@ -106,20 +108,7 @@ class OCREngine:
             gray = base
 
         variants.append(gray)
-
-        # Thresholded variant can rescue low-contrast scans.
-        _, thresh = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
-        variants.append(thresh)
-
-        # Remove duplicates while preserving order.
-        unique: List[np.ndarray] = []
-        seen = set()
-        for variant in variants:
-            key = (variant.shape, variant.dtype.str, variant.tobytes()[:256])
-            if key not in seen:
-                seen.add(key)
-                unique.append(variant)
-        return unique
+        return variants
 
     @staticmethod
     def _result_score(text: str, confidence: float, detections: List[Dict]) -> float:
@@ -319,7 +308,7 @@ class OCREngine:
         backend = backend or self.prefer
 
         attempts = []
-        variants = self._candidate_variants(image)
+        variants = self._candidate_variants(image, backend=backend)
         fallback_backend = "tesseract" if backend == "easyocr" else "easyocr"
 
         # First pass: preferred backend only, with early exit when quality is already high.
@@ -338,8 +327,8 @@ class OCREngine:
                 score = self._result_score(text, confidence, detections)
                 attempts.append((score, text, confidence, detections, backend))
 
-                # Early return: avoids expensive extra passes once we already have a strong OCR output.
-                if text and confidence >= 0.72 and len(text) >= 700:
+                # Early return: avoids expensive extra passes once we already have a clean OCR output.
+                if text and ((confidence >= 0.55 and len(text) >= 80) or len(text) >= 250):
                     logger.info(
                         f"OCR early-return using {backend}: score={score:.2f}, confidence={confidence:.3f}, text_len={len(text)}"
                     )

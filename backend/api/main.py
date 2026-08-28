@@ -207,16 +207,14 @@ def _score_ocr_result(text: str, confidence: float, detections: list) -> float:
 
 
 def _run_best_ocr(image, ocr_backend: str) -> tuple:
-    """Run OCR on the original and preprocessed image, then keep the better result."""
-    candidates = []
-
+    """Run OCR on the image. Avoids redundant second-pass OCR when raw image yields good text."""
+    raw_text, raw_conf, raw_det = "", 0.0, []
     try:
         raw_result = ocr_engine.extract_text(image, backend=ocr_backend)
         raw_text, raw_conf, raw_det = _normalize_ocr_result(raw_result)
-        candidates.append(("raw", raw_text, raw_conf, raw_det))
 
-        # Fast path: if raw OCR is already strong, avoid a second expensive OCR run.
-        if raw_text and raw_conf >= 0.72 and len(raw_text) >= 700:
+        # Fast path: if raw OCR has usable text (>= 60 chars and >= 0.50 conf, or >= 200 chars), return immediately!
+        if raw_text and ((raw_conf >= 0.50 and len(raw_text) >= 60) or len(raw_text) >= 200):
             logger.info(
                 f"Selected raw OCR via fast-path: confidence={raw_conf:.3f}, text_len={len(raw_text)}"
             )
@@ -224,31 +222,18 @@ def _run_best_ocr(image, ocr_backend: str) -> tuple:
     except Exception as exc:
         logger.warning(f"Raw OCR attempt failed: {exc}")
 
+    # Fallback to preprocessed image only if raw OCR was poor
     try:
-        processed_image = preprocessor.preprocess(image)
+        processed_image = preprocessor.preprocess(image, do_denoise=False)
         processed_result = ocr_engine.extract_text(processed_image, backend=ocr_backend)
-        candidates.append(("processed", *_normalize_ocr_result(processed_result)))
+        proc_text, proc_conf, proc_det = _normalize_ocr_result(processed_result)
+        if _score_ocr_result(proc_text, proc_conf, proc_det) > _score_ocr_result(raw_text, raw_conf, raw_det):
+            logger.info("Selected processed OCR result after poor raw OCR.")
+            return proc_text, proc_conf, proc_det
     except Exception as exc:
         logger.warning(f"Processed OCR attempt failed: {exc}")
 
-    if not candidates:
-        return "", 0.0, []
-
-    best_source, best_text, best_confidence, best_detections = max(
-        candidates,
-        key=lambda item: _score_ocr_result(item[1], item[2], item[3]),
-    )
-
-    if best_source == "processed":
-        logger.info(
-            f"Selected processed OCR result: score={_score_ocr_result(best_text, best_confidence, best_detections):.2f}, text_len={len(best_text)}"
-        )
-    else:
-        logger.info(
-            f"Selected raw OCR result: score={_score_ocr_result(best_text, best_confidence, best_detections):.2f}, text_len={len(best_text)}"
-        )
-
-    return best_text, best_confidence, best_detections
+    return raw_text, raw_conf, raw_det
 
 
 def _normalize_ocr_result(result) -> tuple:
@@ -842,6 +827,28 @@ async def list_invoices(
     }
 
 
+# ============================
+# Human-in-the-Loop Review Queue
+# ============================
+
+@app.get("/api/invoices/review-queue")
+async def get_review_queue(
+    threshold: float = Query(0.7, description="Confidence threshold for review"),
+):
+    """Return invoices with overall extraction confidence below threshold."""
+    all_invoices = db.get_all_invoices(limit=1000)
+    review_needed = [
+        inv for inv in all_invoices
+        if (inv.get("confidence_score") or 0) < threshold
+        and not inv.get("human_reviewed", False)
+    ]
+    return {
+        "count": len(review_needed),
+        "threshold": threshold,
+        "invoices": review_needed,
+    }
+
+
 @app.get("/api/invoices/{invoice_id}")
 async def get_invoice(invoice_id: int):
     """Get a specific invoice by ID."""
@@ -1069,25 +1076,8 @@ async def delete_invoice(invoice_id: int):
 
 
 # ============================
-# Human-in-the-Loop Review Queue
+# Human-in-the-Loop Corrections
 # ============================
-
-@app.get("/api/invoices/review-queue")
-async def get_review_queue(
-    threshold: float = Query(0.7, description="Confidence threshold for review"),
-):
-    """Return invoices with overall extraction confidence below threshold."""
-    all_invoices = db.get_all_invoices(limit=1000)
-    review_needed = [
-        inv for inv in all_invoices
-        if (inv.get("confidence_score") or 0) < threshold
-        and not inv.get("human_reviewed", False)
-    ]
-    return {
-        "count": len(review_needed),
-        "threshold": threshold,
-        "invoices": review_needed,
-    }
 
 
 class InvoiceCorrectionRequest(BaseModel):

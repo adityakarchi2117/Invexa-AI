@@ -96,12 +96,12 @@ class ImagePreprocessor:
     @staticmethod
     def denoise(image: np.ndarray, strength: int = 10) -> np.ndarray:
         """
-        Apply Non-Local Means Denoising.
-        Works on both grayscale and colour images.
+        Apply fast edge-preserving bilateral filter.
+        Significantly faster than Non-Local Means while keeping text crisp.
         """
         if len(image.shape) == 2:
-            return cv2.fastNlMeansDenoising(image, None, strength, 7, 21)
-        return cv2.fastNlMeansDenoisingColored(image, None, strength, strength, 7, 21)
+            return cv2.bilateralFilter(image, 5, 50, 50)
+        return cv2.bilateralFilter(image, 5, 50, 50)
 
     @staticmethod
     def binarize(image: np.ndarray, block_size: int = 15, c: int = 8) -> np.ndarray:
