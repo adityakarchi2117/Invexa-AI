@@ -1,0 +1,160 @@
+{
+  "metadata": {
+    "is_synthetic": true,
+    "dataset": "eval/data/synthetic_invoices.json",
+    "query_count": 25,
+    "description": "25 golden natural-language queries over the synthetic invoice corpus with expected invoice IDs."
+  },
+  "queries": [
+    {
+      "id": "Q01",
+      "query": "cloud database PostgreSQL hosting invoice from January 2025",
+      "expected_ids": [1],
+      "query_type": "semantic_date"
+    },
+    {
+      "id": "Q02",
+      "query": "ergonomic mesh office chairs and copier paper August 2024",
+      "expected_ids": [2],
+      "query_type": "semantic_date"
+    },
+    {
+      "id": "Q03",
+      "query": "airport taxi transfers and three night business hotel October 2024",
+      "expected_ids": [3],
+      "query_type": "semantic_paraphrase"
+    },
+    {
+      "id": "Q04",
+      "query": "SpiceRoute refreshment platters for client workshop May 2024",
+      "expected_ids": [4],
+      "query_type": "vendor_item"
+    },
+    {
+      "id": "Q05",
+      "query": "diesel generator backup fuel and solar metering bill May 2024",
+      "expected_ids": [5],
+      "query_type": "semantic_paraphrase"
+    },
+    {
+      "id": "Q06",
+      "query": "trade show booth banners and product launch video December 2024",
+      "expected_ids": [6],
+      "query_type": "semantic_date"
+    },
+    {
+      "id": "Q07",
+      "query": "trademark filing legal advisory and NDA drafting August 2024",
+      "expected_ids": [7],
+      "query_type": "semantic_date"
+    },
+    {
+      "id": "Q08",
+      "query": "lift preventive maintenance and fire extinguisher refill August 2024",
+      "expected_ids": [8],
+      "query_type": "semantic_paraphrase"
+    },
+    {
+      "id": "Q09",
+      "query": "toll-free support hotline and SD-WAN VPN bill December 9 2024",
+      "expected_ids": [9, 167],
+      "query_type": "semantic_duplicate_pair"
+    },
+    {
+      "id": "Q10",
+      "query": "SSO identity provider license and telemetry plan April 2024",
+      "expected_ids": [10],
+      "query_type": "semantic_date"
+    },
+    {
+      "id": "Q11",
+      "query": "intercity document courier and corrugated boxes December 2024",
+      "expected_ids": [11],
+      "query_type": "semantic_date"
+    },
+    {
+      "id": "Q12",
+      "query": "SOC 2 gap assessment and incident response tabletop April 1 2024",
+      "expected_ids": [12, 166],
+      "query_type": "semantic_duplicate_pair"
+    },
+    {
+      "id": "Q13",
+      "query": "laser printer toner cartridges and whiteboard markers October 2024",
+      "expected_ids": [14],
+      "query_type": "semantic_date"
+    },
+    {
+      "id": "Q14",
+      "query": "domestic flight ticket Bengaluru to Mumbai July 2024",
+      "expected_ids": [15],
+      "query_type": "semantic_date"
+    },
+    {
+      "id": "Q15",
+      "query": "pantry coffee beans and tea catering bill September 2024",
+      "expected_ids": [16],
+      "query_type": "semantic_date"
+    },
+    {
+      "id": "Q16",
+      "query": "find invoice INV-2024-1018 Pinnacle paid search ads",
+      "expected_ids": [18],
+      "query_type": "exact_id_and_topic"
+    },
+    {
+      "id": "Q17",
+      "query": "annual statutory compliance audit Summit Legal November 2024",
+      "expected_ids": [19],
+      "query_type": "vendor_item"
+    },
+    {
+      "id": "Q18",
+      "query": "AC air conditioner filter servicing invoice May 2024",
+      "expected_ids": [20],
+      "query_type": "semantic_paraphrase"
+    },
+    {
+      "id": "Q19",
+      "query": "corporate SIP trunk voice phone channels December 2024",
+      "expected_ids": [21],
+      "query_type": "semantic_date"
+    },
+    {
+      "id": "Q20",
+      "query": "CI CD build runner enterprise seats NexGen November 2024",
+      "expected_ids": [22],
+      "query_type": "vendor_item"
+    },
+    {
+      "id": "Q21",
+      "query": "hardware return shipping insurance and pallet storage April 2024",
+      "expected_ids": [23],
+      "query_type": "semantic_date"
+    },
+    {
+      "id": "Q22",
+      "query": "web app pentest and endpoint security hardening January 2025",
+      "expected_ids": [24],
+      "query_type": "semantic_paraphrase"
+    },
+    {
+      "id": "Q23",
+      "query": "dedicated 1Gbps fiber broadband internet lease line January 2025",
+      "expected_ids": [33],
+      "query_type": "semantic_date"
+    },
+    {
+      "id": "Q24",
+      "query": "water supply and sewage utility bill INV-2024-1029",
+      "expected_ids": [29],
+      "query_type": "exact_id_and_topic"
+    },
+    {
+      "id": "Q25",
+      "query": "employment policy legal review invoice January 2025",
+      "expected_ids": [31],
+      "query_type": "semantic_date"
+    }
+  ]
+}

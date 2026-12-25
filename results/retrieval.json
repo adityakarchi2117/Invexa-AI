@@ -1,0 +1,1396 @@
+{
+  "metadata": {
+    "is_synthetic": true,
+    "corpus_size": 264,
+    "query_count": 25,
+    "embedding_model": "all-MiniLM-L6-v2",
+    "embedding_backend": "sentence_transformers",
+    "cross_encoder_model": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+    "candidate_pool": 20,
+    "top_k": 5
+  },
+  "summary": {
+    "rerank_off": {
+      "recall_at_5": 0.92,
+      "hit_at_5": 0.92,
+      "mrr": 0.4647,
+      "avg_latency_ms": 10.73
+    },
+    "keyword_rerank": {
+      "recall_at_5": 0.96,
+      "hit_at_5": 0.96,
+      "mrr": 0.554,
+      "avg_latency_ms": 10.47
+    },
+    "cross_encoder_on": {
+      "recall_at_5": 0.84,
+      "hit_at_5": 0.84,
+      "mrr": 0.556,
+      "avg_latency_ms": 490.47
+    }
+  },
+  "per_query": {
+    "rerank_off": [
+      {
+        "id": "Q01",
+        "query": "cloud database PostgreSQL hosting invoice from January 2025",
+        "expected_ids": [
+          1
+        ],
+        "top5_ids": [
+          49,
+          1,
+          121,
+          181,
+          243
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 0.5,
+        "latency_ms": 39.44
+      },
+      {
+        "id": "Q02",
+        "query": "ergonomic mesh office chairs and copier paper August 2024",
+        "expected_ids": [
+          2
+        ],
+        "top5_ids": [
+          110,
+          38,
+          2,
+          26,
+          122
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 0.3333333333333333,
+        "latency_ms": 11.08
+      },
+      {
+        "id": "Q03",
+        "query": "airport taxi transfers and three night business hotel October 2024",
+        "expected_ids": [
+          3
+        ],
+        "top5_ids": [
+          183,
+          3,
+          235,
+          39,
+          63
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 0.5,
+        "latency_ms": 8.67
+      },
+      {
+        "id": "Q04",
+        "query": "SpiceRoute refreshment platters for client workshop May 2024",
+        "expected_ids": [
+          4
+        ],
+        "top5_ids": [
+          76,
+          124,
+          196,
+          160,
+          100
+        ],
+        "recall_at_5": 0.0,
+        "hit_at_5": 0.0,
+        "rr": 0.0,
+        "latency_ms": 10.41
+      },
+      {
+        "id": "Q05",
+        "query": "diesel generator backup fuel and solar metering bill May 2024",
+        "expected_ids": [
+          5
+        ],
+        "top5_ids": [
+          174,
+          53,
+          5,
+          65,
+          249
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 0.3333333333333333,
+        "latency_ms": 8.68
+      },
+      {
+        "id": "Q06",
+        "query": "trade show booth banners and product launch video December 2024",
+        "expected_ids": [
+          6
+        ],
+        "top5_ids": [
+          102,
+          238,
+          126,
+          6,
+          138
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 0.25,
+        "latency_ms": 9.03
+      },
+      {
+        "id": "Q07",
+        "query": "trademark filing legal advisory and NDA drafting August 2024",
+        "expected_ids": [
+          7
+        ],
+        "top5_ids": [
+          244,
+          151,
+          139,
+          187,
+          199
+        ],
+        "recall_at_5": 0.0,
+        "hit_at_5": 0.0,
+        "rr": 0.0,
+        "latency_ms": 7.83
+      },
+      {
+        "id": "Q08",
+        "query": "lift preventive maintenance and fire extinguisher refill August 2024",
+        "expected_ids": [
+          8
+        ],
+        "top5_ids": [
+          116,
+          8,
+          140,
+          80,
+          92
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 0.5,
+        "latency_ms": 10.58
+      },
+      {
+        "id": "Q09",
+        "query": "toll-free support hotline and SD-WAN VPN bill December 9 2024",
+        "expected_ids": [
+          9,
+          167
+        ],
+        "top5_ids": [
+          189,
+          167,
+          9,
+          57,
+          105
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 0.5,
+        "latency_ms": 10.8
+      },
+      {
+        "id": "Q10",
+        "query": "SSO identity provider license and telemetry plan April 2024",
+        "expected_ids": [
+          10
+        ],
+        "top5_ids": [
+          178,
+          10,
+          82,
+          154,
+          46
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 0.5,
+        "latency_ms": 8.66
+      },
+      {
+        "id": "Q11",
+        "query": "intercity document courier and corrugated boxes December 2024",
+        "expected_ids": [
+          11
+        ],
+        "top5_ids": [
+          11,
+          83,
+          191,
+          35,
+          211
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 1.0,
+        "latency_ms": 13.03
+      },
+      {
+        "id": "Q12",
+        "query": "SOC 2 gap assessment and incident response tabletop April 1 2024",
+        "expected_ids": [
+          12,
+          166
+        ],
+        "top5_ids": [
+          36,
+          166,
+          12,
+          108,
+          60
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 0.5,
+        "latency_ms": 7.98
+      },
+      {
+        "id": "Q13",
+        "query": "laser printer toner cartridges and whiteboard markers October 2024",
+        "expected_ids": [
+          14
+        ],
+        "top5_ids": [
+          14,
+          158,
+          172,
+          202,
+          62
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 1.0,
+        "latency_ms": 9.01
+      },
+      {
+        "id": "Q14",
+        "query": "domestic flight ticket Bengaluru to Mumbai July 2024",
+        "expected_ids": [
+          15
+        ],
+        "top5_ids": [
+          111,
+          123,
+          135,
+          15,
+          246
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 0.25,
+        "latency_ms": 8.79
+      },
+      {
+        "id": "Q15",
+        "query": "pantry coffee beans and tea catering bill September 2024",
+        "expected_ids": [
+          16
+        ],
+        "top5_ids": [
+          16,
+          112,
+          204,
+          100,
+          52
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 1.0,
+        "latency_ms": 9.58
+      },
+      {
+        "id": "Q16",
+        "query": "find invoice INV-2024-1018 Pinnacle paid search ads",
+        "expected_ids": [
+          18
+        ],
+        "top5_ids": [
+          150,
+          42,
+          54,
+          18,
+          238
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 0.25,
+        "latency_ms": 10.43
+      },
+      {
+        "id": "Q17",
+        "query": "annual statutory compliance audit Summit Legal November 2024",
+        "expected_ids": [
+          19
+        ],
+        "top5_ids": [
+          43,
+          115,
+          239,
+          127,
+          19
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 0.2,
+        "latency_ms": 8.58
+      },
+      {
+        "id": "Q18",
+        "query": "AC air conditioner filter servicing invoice May 2024",
+        "expected_ids": [
+          20
+        ],
+        "top5_ids": [
+          44,
+          20,
+          188,
+          152,
+          56
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 0.5,
+        "latency_ms": 9.43
+      },
+      {
+        "id": "Q19",
+        "query": "corporate SIP trunk voice phone channels December 2024",
+        "expected_ids": [
+          21
+        ],
+        "top5_ids": [
+          57,
+          141,
+          69,
+          21,
+          9
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 0.25,
+        "latency_ms": 8.5
+      },
+      {
+        "id": "Q20",
+        "query": "CI CD build runner enterprise seats NexGen November 2024",
+        "expected_ids": [
+          22
+        ],
+        "top5_ids": [
+          118,
+          58,
+          94,
+          22,
+          210
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 0.25,
+        "latency_ms": 9.33
+      },
+      {
+        "id": "Q21",
+        "query": "hardware return shipping insurance and pallet storage April 2024",
+        "expected_ids": [
+          23
+        ],
+        "top5_ids": [
+          23,
+          47,
+          59,
+          35,
+          131
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 1.0,
+        "latency_ms": 9.11
+      },
+      {
+        "id": "Q22",
+        "query": "web app pentest and endpoint security hardening January 2025",
+        "expected_ids": [
+          24
+        ],
+        "top5_ids": [
+          96,
+          24,
+          156,
+          60,
+          120
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 0.5,
+        "latency_ms": 11.54
+      },
+      {
+        "id": "Q23",
+        "query": "dedicated 1Gbps fiber broadband internet lease line January 2025",
+        "expected_ids": [
+          33
+        ],
+        "top5_ids": [
+          117,
+          129,
+          69,
+          33,
+          9
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 0.25,
+        "latency_ms": 8.82
+      },
+      {
+        "id": "Q24",
+        "query": "water supply and sewage utility bill INV-2024-1029",
+        "expected_ids": [
+          29
+        ],
+        "top5_ids": [
+          29,
+          217,
+          149,
+          185,
+          137
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 1.0,
+        "latency_ms": 10.51
+      },
+      {
+        "id": "Q25",
+        "query": "employment policy legal review invoice January 2025",
+        "expected_ids": [
+          31
+        ],
+        "top5_ids": [
+          115,
+          161,
+          103,
+          31,
+          207
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 0.25,
+        "latency_ms": 8.45
+      }
+    ],
+    "keyword_rerank": [
+      {
+        "id": "Q01",
+        "query": "cloud database PostgreSQL hosting invoice from January 2025",
+        "expected_ids": [
+          1
+        ],
+        "top5_ids": [
+          49,
+          1,
+          121,
+          181,
+          243
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 0.5,
+        "latency_ms": 51.58
+      },
+      {
+        "id": "Q02",
+        "query": "ergonomic mesh office chairs and copier paper August 2024",
+        "expected_ids": [
+          2
+        ],
+        "top5_ids": [
+          110,
+          134,
+          38,
+          2,
+          26
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 0.25,
+        "latency_ms": 8.16
+      },
+      {
+        "id": "Q03",
+        "query": "airport taxi transfers and three night business hotel October 2024",
+        "expected_ids": [
+          3
+        ],
+        "top5_ids": [
+          3,
+          183,
+          235,
+          39,
+          63
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 1.0,
+        "latency_ms": 8.93
+      },
+      {
+        "id": "Q04",
+        "query": "SpiceRoute refreshment platters for client workshop May 2024",
+        "expected_ids": [
+          4
+        ],
+        "top5_ids": [
+          76,
+          124,
+          100,
+          52,
+          4
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 0.2,
+        "latency_ms": 9.45
+      },
+      {
+        "id": "Q05",
+        "query": "diesel generator backup fuel and solar metering bill May 2024",
+        "expected_ids": [
+          5
+        ],
+        "top5_ids": [
+          5,
+          249,
+          174,
+          53,
+          197
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 1.0,
+        "latency_ms": 7.99
+      },
+      {
+        "id": "Q06",
+        "query": "trade show booth banners and product launch video December 2024",
+        "expected_ids": [
+          6
+        ],
+        "top5_ids": [
+          102,
+          238,
+          126,
+          6,
+          138
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 0.25,
+        "latency_ms": 8.53
+      },
+      {
+        "id": "Q07",
+        "query": "trademark filing legal advisory and NDA drafting August 2024",
+        "expected_ids": [
+          7
+        ],
+        "top5_ids": [
+          244,
+          151,
+          139,
+          187,
+          199
+        ],
+        "recall_at_5": 0.0,
+        "hit_at_5": 0.0,
+        "rr": 0.0,
+        "latency_ms": 7.78
+      },
+      {
+        "id": "Q08",
+        "query": "lift preventive maintenance and fire extinguisher refill August 2024",
+        "expected_ids": [
+          8
+        ],
+        "top5_ids": [
+          116,
+          8,
+          140,
+          80,
+          170
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 0.5,
+        "latency_ms": 9.33
+      },
+      {
+        "id": "Q09",
+        "query": "toll-free support hotline and SD-WAN VPN bill December 9 2024",
+        "expected_ids": [
+          9,
+          167
+        ],
+        "top5_ids": [
+          189,
+          167,
+          9,
+          57,
+          105
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 0.5,
+        "latency_ms": 10.12
+      },
+      {
+        "id": "Q10",
+        "query": "SSO identity provider license and telemetry plan April 2024",
+        "expected_ids": [
+          10
+        ],
+        "top5_ids": [
+          178,
+          10,
+          82,
+          154,
+          46
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 0.5,
+        "latency_ms": 8.53
+      },
+      {
+        "id": "Q11",
+        "query": "intercity document courier and corrugated boxes December 2024",
+        "expected_ids": [
+          11
+        ],
+        "top5_ids": [
+          11,
+          83,
+          191,
+          35,
+          211
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 1.0,
+        "latency_ms": 8.94
+      },
+      {
+        "id": "Q12",
+        "query": "SOC 2 gap assessment and incident response tabletop April 1 2024",
+        "expected_ids": [
+          12,
+          166
+        ],
+        "top5_ids": [
+          36,
+          166,
+          12,
+          108,
+          60
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 0.5,
+        "latency_ms": 8.47
+      },
+      {
+        "id": "Q13",
+        "query": "laser printer toner cartridges and whiteboard markers October 2024",
+        "expected_ids": [
+          14
+        ],
+        "top5_ids": [
+          14,
+          158,
+          202,
+          172,
+          62
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 1.0,
+        "latency_ms": 8.63
+      },
+      {
+        "id": "Q14",
+        "query": "domestic flight ticket Bengaluru to Mumbai July 2024",
+        "expected_ids": [
+          15
+        ],
+        "top5_ids": [
+          123,
+          111,
+          246,
+          135,
+          15
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 0.2,
+        "latency_ms": 8.2
+      },
+      {
+        "id": "Q15",
+        "query": "pantry coffee beans and tea catering bill September 2024",
+        "expected_ids": [
+          16
+        ],
+        "top5_ids": [
+          16,
+          112,
+          204,
+          100,
+          52
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 1.0,
+        "latency_ms": 8.88
+      },
+      {
+        "id": "Q16",
+        "query": "find invoice INV-2024-1018 Pinnacle paid search ads",
+        "expected_ids": [
+          18
+        ],
+        "top5_ids": [
+          150,
+          42,
+          18,
+          54,
+          78
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 0.3333333333333333,
+        "latency_ms": 9.46
+      },
+      {
+        "id": "Q17",
+        "query": "annual statutory compliance audit Summit Legal November 2024",
+        "expected_ids": [
+          19
+        ],
+        "top5_ids": [
+          43,
+          115,
+          239,
+          127,
+          19
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 0.2,
+        "latency_ms": 7.27
+      },
+      {
+        "id": "Q18",
+        "query": "AC air conditioner filter servicing invoice May 2024",
+        "expected_ids": [
+          20
+        ],
+        "top5_ids": [
+          44,
+          20,
+          152,
+          56,
+          140
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 0.5,
+        "latency_ms": 8.21
+      },
+      {
+        "id": "Q19",
+        "query": "corporate SIP trunk voice phone channels December 2024",
+        "expected_ids": [
+          21
+        ],
+        "top5_ids": [
+          57,
+          141,
+          21,
+          69,
+          167
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 0.3333333333333333,
+        "latency_ms": 7.73
+      },
+      {
+        "id": "Q20",
+        "query": "CI CD build runner enterprise seats NexGen November 2024",
+        "expected_ids": [
+          22
+        ],
+        "top5_ids": [
+          118,
+          58,
+          22,
+          94,
+          142
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 0.3333333333333333,
+        "latency_ms": 8.68
+      },
+      {
+        "id": "Q21",
+        "query": "hardware return shipping insurance and pallet storage April 2024",
+        "expected_ids": [
+          23
+        ],
+        "top5_ids": [
+          23,
+          47,
+          59,
+          35,
+          155
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 1.0,
+        "latency_ms": 11.92
+      },
+      {
+        "id": "Q22",
+        "query": "web app pentest and endpoint security hardening January 2025",
+        "expected_ids": [
+          24
+        ],
+        "top5_ids": [
+          96,
+          24,
+          60,
+          156,
+          120
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 0.5,
+        "latency_ms": 8.17
+      },
+      {
+        "id": "Q23",
+        "query": "dedicated 1Gbps fiber broadband internet lease line January 2025",
+        "expected_ids": [
+          33
+        ],
+        "top5_ids": [
+          117,
+          129,
+          69,
+          33,
+          189
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 0.25,
+        "latency_ms": 9.05
+      },
+      {
+        "id": "Q24",
+        "query": "water supply and sewage utility bill INV-2024-1029",
+        "expected_ids": [
+          29
+        ],
+        "top5_ids": [
+          29,
+          185,
+          149,
+          217,
+          137
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 1.0,
+        "latency_ms": 9.98
+      },
+      {
+        "id": "Q25",
+        "query": "employment policy legal review invoice January 2025",
+        "expected_ids": [
+          31
+        ],
+        "top5_ids": [
+          31,
+          115,
+          207,
+          161,
+          103
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 1.0,
+        "latency_ms": 7.84
+      }
+    ],
+    "cross_encoder_on": [
+      {
+        "id": "Q01",
+        "query": "cloud database PostgreSQL hosting invoice from January 2025",
+        "expected_ids": [
+          1
+        ],
+        "top5_ids": [
+          243,
+          49,
+          1,
+          145,
+          121
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 0.3333333333333333,
+        "latency_ms": 903.39
+      },
+      {
+        "id": "Q02",
+        "query": "ergonomic mesh office chairs and copier paper August 2024",
+        "expected_ids": [
+          2
+        ],
+        "top5_ids": [
+          74,
+          182,
+          177,
+          194,
+          134
+        ],
+        "recall_at_5": 0.0,
+        "hit_at_5": 0.0,
+        "rr": 0.0,
+        "latency_ms": 468.29
+      },
+      {
+        "id": "Q03",
+        "query": "airport taxi transfers and three night business hotel October 2024",
+        "expected_ids": [
+          3
+        ],
+        "top5_ids": [
+          183,
+          3,
+          87,
+          75,
+          111
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 0.5,
+        "latency_ms": 459.59
+      },
+      {
+        "id": "Q04",
+        "query": "SpiceRoute refreshment platters for client workshop May 2024",
+        "expected_ids": [
+          4
+        ],
+        "top5_ids": [
+          4,
+          124,
+          76,
+          216,
+          160
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 1.0,
+        "latency_ms": 458.83
+      },
+      {
+        "id": "Q05",
+        "query": "diesel generator backup fuel and solar metering bill May 2024",
+        "expected_ids": [
+          5
+        ],
+        "top5_ids": [
+          197,
+          249,
+          53,
+          5,
+          174
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 0.25,
+        "latency_ms": 478.41
+      },
+      {
+        "id": "Q06",
+        "query": "trade show booth banners and product launch video December 2024",
+        "expected_ids": [
+          6
+        ],
+        "top5_ids": [
+          102,
+          238,
+          66,
+          54,
+          6
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 0.2,
+        "latency_ms": 494.71
+      },
+      {
+        "id": "Q07",
+        "query": "trademark filing legal advisory and NDA drafting August 2024",
+        "expected_ids": [
+          7
+        ],
+        "top5_ids": [
+          151,
+          244,
+          250,
+          139,
+          187
+        ],
+        "recall_at_5": 0.0,
+        "hit_at_5": 0.0,
+        "rr": 0.0,
+        "latency_ms": 445.14
+      },
+      {
+        "id": "Q08",
+        "query": "lift preventive maintenance and fire extinguisher refill August 2024",
+        "expected_ids": [
+          8
+        ],
+        "top5_ids": [
+          200,
+          56,
+          8,
+          208,
+          152
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 0.3333333333333333,
+        "latency_ms": 481.41
+      },
+      {
+        "id": "Q09",
+        "query": "toll-free support hotline and SD-WAN VPN bill December 9 2024",
+        "expected_ids": [
+          9,
+          167
+        ],
+        "top5_ids": [
+          189,
+          167,
+          9,
+          153,
+          93
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 0.5,
+        "latency_ms": 485.82
+      },
+      {
+        "id": "Q10",
+        "query": "SSO identity provider license and telemetry plan April 2024",
+        "expected_ids": [
+          10
+        ],
+        "top5_ids": [
+          154,
+          82,
+          130,
+          190,
+          70
+        ],
+        "recall_at_5": 0.0,
+        "hit_at_5": 0.0,
+        "rr": 0.0,
+        "latency_ms": 649.69
+      },
+      {
+        "id": "Q11",
+        "query": "intercity document courier and corrugated boxes December 2024",
+        "expected_ids": [
+          11
+        ],
+        "top5_ids": [
+          11,
+          143,
+          83,
+          162,
+          71
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 1.0,
+        "latency_ms": 458.36
+      },
+      {
+        "id": "Q12",
+        "query": "SOC 2 gap assessment and incident response tabletop April 1 2024",
+        "expected_ids": [
+          12,
+          166
+        ],
+        "top5_ids": [
+          36,
+          166,
+          12,
+          24,
+          108
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 0.5,
+        "latency_ms": 477.73
+      },
+      {
+        "id": "Q13",
+        "query": "laser printer toner cartridges and whiteboard markers October 2024",
+        "expected_ids": [
+          14
+        ],
+        "top5_ids": [
+          172,
+          62,
+          14,
+          158,
+          202
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 0.3333333333333333,
+        "latency_ms": 485.28
+      },
+      {
+        "id": "Q14",
+        "query": "domestic flight ticket Bengaluru to Mumbai July 2024",
+        "expected_ids": [
+          15
+        ],
+        "top5_ids": [
+          123,
+          246,
+          111,
+          241,
+          15
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 0.2,
+        "latency_ms": 453.6
+      },
+      {
+        "id": "Q15",
+        "query": "pantry coffee beans and tea catering bill September 2024",
+        "expected_ids": [
+          16
+        ],
+        "top5_ids": [
+          16,
+          100,
+          52,
+          204,
+          112
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 1.0,
+        "latency_ms": 444.94
+      },
+      {
+        "id": "Q16",
+        "query": "find invoice INV-2024-1018 Pinnacle paid search ads",
+        "expected_ids": [
+          18
+        ],
+        "top5_ids": [
+          18,
+          42,
+          54,
+          30,
+          150
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 1.0,
+        "latency_ms": 475.61
+      },
+      {
+        "id": "Q17",
+        "query": "annual statutory compliance audit Summit Legal November 2024",
+        "expected_ids": [
+          19
+        ],
+        "top5_ids": [
+          127,
+          164,
+          79,
+          19,
+          239
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 0.25,
+        "latency_ms": 441.35
+      },
+      {
+        "id": "Q18",
+        "query": "AC air conditioner filter servicing invoice May 2024",
+        "expected_ids": [
+          20
+        ],
+        "top5_ids": [
+          44,
+          20,
+          173,
+          140,
+          68
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 0.5,
+        "latency_ms": 452.65
+      },
+      {
+        "id": "Q19",
+        "query": "corporate SIP trunk voice phone channels December 2024",
+        "expected_ids": [
+          21
+        ],
+        "top5_ids": [
+          21,
+          141,
+          69,
+          57,
+          93
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 1.0,
+        "latency_ms": 458.55
+      },
+      {
+        "id": "Q20",
+        "query": "CI CD build runner enterprise seats NexGen November 2024",
+        "expected_ids": [
+          22
+        ],
+        "top5_ids": [
+          22,
+          118,
+          58,
+          94,
+          142
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 1.0,
+        "latency_ms": 473.94
+      },
+      {
+        "id": "Q21",
+        "query": "hardware return shipping insurance and pallet storage April 2024",
+        "expected_ids": [
+          23
+        ],
+        "top5_ids": [
+          23,
+          47,
+          59,
+          131,
+          155
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 1.0,
+        "latency_ms": 461.18
+      },
+      {
+        "id": "Q22",
+        "query": "web app pentest and endpoint security hardening January 2025",
+        "expected_ids": [
+          24
+        ],
+        "top5_ids": [
+          212,
+          48,
+          60,
+          120,
+          84
+        ],
+        "recall_at_5": 0.0,
+        "hit_at_5": 0.0,
+        "rr": 0.0,
+        "latency_ms": 461.0
+      },
+      {
+        "id": "Q23",
+        "query": "dedicated 1Gbps fiber broadband internet lease line January 2025",
+        "expected_ids": [
+          33
+        ],
+        "top5_ids": [
+          33,
+          129,
+          69,
+          117,
+          153
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 1.0,
+        "latency_ms": 469.54
+      },
+      {
+        "id": "Q24",
+        "query": "water supply and sewage utility bill INV-2024-1029",
+        "expected_ids": [
+          29
+        ],
+        "top5_ids": [
+          29,
+          149,
+          137,
+          185,
+          41
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 1.0,
+        "latency_ms": 468.26
+      },
+      {
+        "id": "Q25",
+        "query": "employment policy legal review invoice January 2025",
+        "expected_ids": [
+          31
+        ],
+        "top5_ids": [
+          31,
+          207,
+          115,
+          161,
+          103
+        ],
+        "recall_at_5": 1.0,
+        "hit_at_5": 1.0,
+        "rr": 1.0,
+        "latency_ms": 454.47
+      }
+    ]
+  }
+}

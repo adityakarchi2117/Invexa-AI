@@ -1,0 +1,265 @@
+id,invoice_number,vendor_name,gst_number,invoice_date,due_date,subtotal,tax_amount,cgst,sgst,igst,total_amount,expense_category,is_fraud,fraud_types,fraud_subtype,duplicate_of_id,is_synthetic
+1,INV-2024-1001,TechVista Cloud Pvt Ltd,27AADCT1234F1ZO,2025-01-28,2025-02-27,41658.79,7498.58,3749.29,3749.29,0.0,49157.37,Software & Subscriptions,False,,clean,,True
+2,INV-2024-1002,Bharat Office Mart LLP,29AADCB5678G1ZC,2024-08-21,2024-09-05,3827.77,459.33,229.66,229.67,0.0,4287.1,Office Supplies,False,,clean,,True
+3,INV-2024-1003,Velocity Business Travels,09AADCV2345K1Z3,2024-10-12,2024-10-27,27436.75,1371.84,685.92,685.92,0.0,28808.59,Travel,False,,clean,,True
+4,INV-2024-1004,SpiceRoute Corporate Catering,33AADCS7890J1ZX,2024-05-11,2024-06-25,16319.17,815.96,407.98,407.98,0.0,17135.13,Food & Dining,False,,clean,,True
+5,INV-2024-1005,GreenGrid Power Utilities,07AAECG3456I1ZJ,2024-05-11,2024-05-26,33564.52,6041.61,3020.8,3020.81,0.0,39606.13,Utilities,False,,clean,,True
+6,INV-2024-1006,Pinnacle Digital Marketing,27AADCP6789L1ZL,2024-12-30,2025-02-13,18333.05,3299.95,1649.97,1649.98,0.0,21633.0,Marketing,False,,clean,,True
+7,INV-2024-1007,Summit Legal Advisors LLP,29AADCS9012M1ZY,2024-08-16,2024-08-31,28536.1,5136.5,2568.25,2568.25,0.0,33672.6,Professional Services,False,,clean,,True
+8,INV-2024-1008,Evergreen Facility Care,24AADCE1234N1ZS,2024-08-05,2024-09-19,19740.47,3553.28,1776.64,1776.64,0.0,23293.75,Maintenance,False,,clean,,True
+9,INV-2024-1009,DataStream Fiber Telecom,07AADCD5678P1ZX,2024-12-09,2024-12-24,16162.61,2909.27,0.0,0.0,2909.27,19071.88,Telecommunications,False,,clean,,True
+10,INV-2024-1010,NexGen SaaS Tools Inc,06AADCN3456Q1ZZ,2024-04-06,2024-05-21,12319.26,2217.47,1108.73,1108.74,0.0,14536.73,Software & Subscriptions,False,,clean,,True
+11,INV-2024-1011,UrbanCourier Logistics Ltd,24AADCU1234R1Z4,2024-12-13,2024-12-28,3911.15,704.01,0.0,0.0,704.01,4615.16,Miscellaneous,False,,clean,,True
+12,INV-2024-1012,SecureAudit Cyber Services,33AADCS2345S1ZZ,2024-04-01,2024-05-16,54679.86,9842.37,0.0,0.0,9842.37,64522.23,Professional Services,False,,clean,,True
+13,INV-2024-1013,TechVista Cloud Pvt Ltd,27AADCT1234F1ZO,2024-12-05,2024-12-20,36078.41,6494.11,3247.05,3247.06,0.0,42572.52,Software & Subscriptions,False,,clean,,True
+14,INV-2024-1014,Bharat Office Mart LLP,29AADCB5678G1ZC,2024-10-22,2024-12-06,9359.77,1123.17,561.59,561.58,0.0,10482.94,Office Supplies,False,,clean,,True
+15,INV-2024-1015,Velocity Business Travels,09AADCV2345K1Z3,2024-07-27,2024-09-10,17275.38,863.77,0.0,0.0,863.77,18139.15,Travel,False,,clean,,True
+16,INV-2024-1016,SpiceRoute Corporate Catering,33AADCS7890J1ZX,2024-09-17,2024-10-02,4302.83,215.14,0.0,0.0,215.14,4517.97,Food & Dining,False,,clean,,True
+17,INV-2024-1017,GreenGrid Power Utilities,07AAECG3456I1ZJ,2025-01-21,2025-02-20,18188.12,3273.86,1636.93,1636.93,0.0,21461.98,Utilities,False,,clean,,True
+18,INV-2024-1018,Pinnacle Digital Marketing,27AADCP6789L1ZL,2024-09-29,2024-10-29,40892.44,7360.64,0.0,0.0,7360.64,48253.08,Marketing,False,,clean,,True
+19,INV-2024-1019,Summit Legal Advisors LLP,29AADCS9012M1ZY,2024-11-16,2024-12-01,40680.99,7322.58,0.0,0.0,7322.58,48003.57,Professional Services,False,,clean,,True
+20,INV-2024-1020,Evergreen Facility Care,24AADCE1234N1ZS,2024-05-21,2024-06-05,9160.58,1648.9,824.45,824.45,0.0,10809.48,Maintenance,False,,clean,,True
+21,INV-2024-1021,DataStream Fiber Telecom,07AADCD5678P1ZX,2024-12-03,2024-12-18,23987.8,4317.8,0.0,0.0,4317.8,28305.6,Telecommunications,False,,clean,,True
+22,INV-2024-1022,NexGen SaaS Tools Inc,06AADCN3456Q1ZZ,2024-11-03,2024-12-18,22229.13,4001.24,2000.62,2000.62,0.0,26230.37,Software & Subscriptions,False,,clean,,True
+23,INV-2024-1023,UrbanCourier Logistics Ltd,24AADCU1234R1Z4,2024-04-30,2024-05-15,12455.6,2242.01,1121.01,1121.0,0.0,14697.61,Miscellaneous,False,,clean,,True
+24,INV-2024-1024,SecureAudit Cyber Services,33AADCS2345S1ZZ,2025-01-17,2025-02-01,38117.96,6861.23,0.0,0.0,6861.23,44979.19,Professional Services,False,,clean,,True
+25,INV-2024-1025,TechVista Cloud Pvt Ltd,27AADCT1234F1ZO,2024-08-14,2024-09-13,39997.21,7199.5,3599.75,3599.75,0.0,47196.71,Software & Subscriptions,False,,clean,,True
+26,INV-2024-1026,Bharat Office Mart LLP,29AADCB5678G1ZC,2025-01-01,2025-01-16,10888.59,1306.63,653.32,653.31,0.0,12195.22,Office Supplies,False,,clean,,True
+27,INV-2024-1027,Velocity Business Travels,09AADCV2345K1Z3,2024-11-11,2024-12-26,14732.21,736.61,0.0,0.0,736.61,15468.82,Travel,False,,clean,,True
+28,INV-2024-1028,SpiceRoute Corporate Catering,33AADCS7890J1ZX,2024-05-25,2024-07-09,8526.0,426.3,0.0,0.0,426.3,8952.3,Food & Dining,False,,clean,,True
+29,INV-2024-1029,GreenGrid Power Utilities,07AAECG3456I1ZJ,2024-12-15,2025-01-14,16041.65,2887.5,1443.75,1443.75,0.0,18929.15,Utilities,False,,clean,,True
+30,INV-2024-1030,Pinnacle Digital Marketing,27AADCP6789L1ZL,2024-04-02,2024-05-02,44876.1,8077.7,0.0,0.0,8077.7,52953.8,Marketing,False,,clean,,True
+31,INV-2024-1031,Summit Legal Advisors LLP,29AADCS9012M1ZY,2025-01-13,2025-01-28,27232.79,4901.9,0.0,0.0,4901.9,32134.69,Professional Services,False,,clean,,True
+32,INV-2024-1032,Evergreen Facility Care,24AADCE1234N1ZS,2025-01-24,2025-03-10,7591.04,1366.39,0.0,0.0,1366.39,8957.43,Maintenance,False,,clean,,True
+33,INV-2024-1033,DataStream Fiber Telecom,07AADCD5678P1ZX,2025-01-12,2025-02-11,14306.37,2575.15,1287.58,1287.57,0.0,16881.52,Telecommunications,False,,clean,,True
+34,INV-2024-1034,NexGen SaaS Tools Inc,06AADCN3456Q1ZZ,2024-10-29,2024-11-13,31985.37,5757.37,0.0,0.0,5757.37,37742.74,Software & Subscriptions,False,,clean,,True
+35,INV-2024-1035,UrbanCourier Logistics Ltd,24AADCU1234R1Z4,2024-11-27,2024-12-12,9944.68,1790.04,895.02,895.02,0.0,11734.72,Miscellaneous,False,,clean,,True
+36,INV-2024-1036,SecureAudit Cyber Services,33AADCS2345S1ZZ,2024-05-06,2024-06-05,51030.29,9185.45,4592.73,4592.72,0.0,60215.74,Professional Services,False,,clean,,True
+37,INV-2024-1037,TechVista Cloud Pvt Ltd,27AADCT1234F1ZO,2025-01-31,2025-03-02,41734.82,7512.27,3756.14,3756.13,0.0,49247.09,Software & Subscriptions,False,,clean,,True
+38,INV-2024-1038,Bharat Office Mart LLP,29AADCB5678G1ZC,2025-01-01,2025-02-15,11514.0,1381.68,690.84,690.84,0.0,12895.68,Office Supplies,False,,clean,,True
+39,INV-2024-1039,Velocity Business Travels,09AADCV2345K1Z3,2025-02-14,2025-03-16,30596.18,1529.81,0.0,0.0,1529.81,32125.99,Travel,False,,clean,,True
+40,INV-2024-1040,SpiceRoute Corporate Catering,33AADCS7890J1ZX,2024-06-05,2024-06-20,16326.62,816.33,0.0,0.0,816.33,17142.95,Food & Dining,False,,clean,,True
+41,INV-2024-1041,GreenGrid Power Utilities,07AAECG3456I1ZJ,2024-09-12,2024-10-12,29288.17,5271.87,2635.93,2635.94,0.0,34560.04,Utilities,False,,clean,,True
+42,INV-2024-1042,Pinnacle Digital Marketing,27AADCP6789L1ZL,2024-05-18,2024-06-02,29591.27,5326.43,2663.22,2663.21,0.0,34917.7,Marketing,False,,clean,,True
+43,INV-2024-1043,Summit Legal Advisors LLP,29AADCS9012M1ZY,2025-02-07,2025-02-22,34416.78,6195.02,0.0,0.0,6195.02,40611.8,Professional Services,False,,clean,,True
+44,INV-2024-1044,Evergreen Facility Care,24AADCE1234N1ZS,2024-06-15,2024-07-30,12509.39,2251.69,1125.85,1125.84,0.0,14761.08,Maintenance,False,,clean,,True
+45,INV-2024-1045,DataStream Fiber Telecom,07AADCD5678P1ZX,2024-11-24,2024-12-09,7094.26,1276.97,0.0,0.0,1276.97,8371.23,Telecommunications,False,,clean,,True
+46,INV-2024-1046,NexGen SaaS Tools Inc,06AADCN3456Q1ZZ,2024-11-13,2024-12-28,17977.55,3235.96,0.0,0.0,3235.96,21213.51,Software & Subscriptions,False,,clean,,True
+47,INV-2024-1047,UrbanCourier Logistics Ltd,24AADCU1234R1Z4,2025-02-15,2025-03-02,9776.96,1759.85,879.92,879.93,0.0,11536.81,Miscellaneous,False,,clean,,True
+48,INV-2024-1048,SecureAudit Cyber Services,33AADCS2345S1ZZ,2024-05-12,2024-05-27,36715.16,6608.73,0.0,0.0,6608.73,43323.89,Professional Services,False,,clean,,True
+49,INV-2024-1049,TechVista Cloud Pvt Ltd,27AADCT1234F1ZO,2025-01-25,2025-03-11,26556.67,4780.2,2390.1,2390.1,0.0,31336.87,Software & Subscriptions,False,,clean,,True
+50,INV-2024-1050,Bharat Office Mart LLP,29AADCB5678G1ZC,2025-01-01,2025-02-15,12924.05,1550.89,0.0,0.0,1550.89,14474.94,Office Supplies,False,,clean,,True
+51,INV-2024-1051,Velocity Business Travels,09AADCV2345K1Z3,2024-12-05,2024-12-20,21334.11,1066.71,533.36,533.35,0.0,22400.82,Travel,False,,clean,,True
+52,INV-2024-1052,SpiceRoute Corporate Catering,33AADCS7890J1ZX,2024-10-19,2024-12-03,9006.65,450.33,225.16,225.17,0.0,9456.98,Food & Dining,False,,clean,,True
+53,INV-2024-1053,GreenGrid Power Utilities,07AAECG3456I1ZJ,2024-11-19,2024-12-19,29237.99,5262.84,2631.42,2631.42,0.0,34500.83,Utilities,False,,clean,,True
+54,INV-2024-1054,Pinnacle Digital Marketing,27AADCP6789L1ZL,2024-07-24,2024-09-07,40120.58,7221.7,3610.85,3610.85,0.0,47342.28,Marketing,False,,clean,,True
+55,INV-2024-1055,Summit Legal Advisors LLP,29AADCS9012M1ZY,2025-02-13,2025-02-28,53249.32,9584.88,4792.44,4792.44,0.0,62834.2,Professional Services,False,,clean,,True
+56,INV-2024-1056,Evergreen Facility Care,24AADCE1234N1ZS,2024-05-26,2024-07-10,8330.2,1499.44,749.72,749.72,0.0,9829.64,Maintenance,False,,clean,,True
+57,INV-2024-1057,DataStream Fiber Telecom,07AADCD5678P1ZX,2024-09-02,2024-10-17,22791.08,4102.39,2051.2,2051.19,0.0,26893.47,Telecommunications,False,,clean,,True
+58,INV-2024-1058,NexGen SaaS Tools Inc,06AADCN3456Q1ZZ,2024-12-07,2024-12-22,33554.78,6039.86,0.0,0.0,6039.86,39594.64,Software & Subscriptions,False,,clean,,True
+59,INV-2024-1059,UrbanCourier Logistics Ltd,24AADCU1234R1Z4,2025-01-01,2025-01-31,12119.64,2181.54,1090.77,1090.77,0.0,14301.18,Miscellaneous,False,,clean,,True
+60,INV-2024-1060,SecureAudit Cyber Services,33AADCS2345S1ZZ,2024-11-24,2025-01-08,36551.83,6579.33,0.0,0.0,6579.33,43131.16,Professional Services,False,,clean,,True
+61,INV-2024-1061,TechVista Cloud Pvt Ltd,27AADCT1234F1ZO,2024-08-22,2024-10-06,42722.97,7690.13,3845.07,3845.06,0.0,50413.1,Software & Subscriptions,False,,clean,,True
+62,INV-2024-1062,Bharat Office Mart LLP,29AADCB5678G1ZC,2024-04-09,2024-04-24,13181.18,1581.74,790.87,790.87,0.0,14762.92,Office Supplies,False,,clean,,True
+63,INV-2024-1063,Velocity Business Travels,09AADCV2345K1Z3,2024-09-17,2024-10-17,13707.52,685.38,342.69,342.69,0.0,14392.9,Travel,False,,clean,,True
+64,INV-2024-1064,SpiceRoute Corporate Catering,33AADCS7890J1ZX,2024-06-01,2024-07-16,10688.56,534.43,267.21,267.22,0.0,11222.99,Food & Dining,False,,clean,,True
+65,INV-2024-1065,GreenGrid Power Utilities,07AAECG3456I1ZJ,2025-01-27,2025-03-13,36722.82,6610.11,3305.05,3305.06,0.0,43332.93,Utilities,False,,clean,,True
+66,INV-2024-1066,Pinnacle Digital Marketing,27AADCP6789L1ZL,2024-09-02,2024-09-17,24338.96,4381.01,2190.51,2190.5,0.0,28719.97,Marketing,False,,clean,,True
+67,INV-2024-1067,Summit Legal Advisors LLP,29AADCS9012M1ZY,2025-02-21,2025-03-23,43365.4,7805.77,3902.89,3902.88,0.0,51171.17,Professional Services,False,,clean,,True
+68,INV-2024-1068,Evergreen Facility Care,24AADCE1234N1ZS,2024-05-29,2024-06-13,19154.44,3447.8,1723.9,1723.9,0.0,22602.24,Maintenance,False,,clean,,True
+69,INV-2024-1069,DataStream Fiber Telecom,07AADCD5678P1ZX,2024-10-31,2024-12-15,15359.69,2764.74,1382.37,1382.37,0.0,18124.43,Telecommunications,False,,clean,,True
+70,INV-2024-1070,NexGen SaaS Tools Inc,06AADCN3456Q1ZZ,2025-02-07,2025-03-24,33140.74,5965.33,2982.66,2982.67,0.0,39106.07,Software & Subscriptions,False,,clean,,True
+71,INV-2024-1071,UrbanCourier Logistics Ltd,24AADCU1234R1Z4,2024-08-01,2024-08-16,11991.62,2158.49,1079.24,1079.25,0.0,14150.11,Miscellaneous,False,,clean,,True
+72,INV-2024-1072,SecureAudit Cyber Services,33AADCS2345S1ZZ,2024-05-07,2024-06-21,22852.47,4113.44,2056.72,2056.72,0.0,26965.91,Professional Services,False,,clean,,True
+73,INV-2024-1073,TechVista Cloud Pvt Ltd,27AADCT1234F1ZO,2024-05-01,2024-05-16,52184.71,9393.25,0.0,0.0,9393.25,61577.96,Software & Subscriptions,False,,clean,,True
+74,INV-2024-1074,Bharat Office Mart LLP,29AADCB5678G1ZC,2024-12-09,2025-01-08,6883.73,826.05,0.0,0.0,826.05,7709.78,Office Supplies,False,,clean,,True
+75,INV-2024-1075,Velocity Business Travels,09AADCV2345K1Z3,2024-08-16,2024-09-30,22553.86,1127.69,0.0,0.0,1127.69,23681.55,Travel,False,,clean,,True
+76,INV-2024-1076,SpiceRoute Corporate Catering,33AADCS7890J1ZX,2024-10-27,2024-11-26,15112.46,755.62,377.81,377.81,0.0,15868.08,Food & Dining,False,,clean,,True
+77,INV-2024-1077,GreenGrid Power Utilities,07AAECG3456I1ZJ,2024-11-19,2024-12-04,29423.47,5296.22,0.0,0.0,5296.22,34719.69,Utilities,False,,clean,,True
+78,INV-2024-1078,Pinnacle Digital Marketing,27AADCP6789L1ZL,2024-07-06,2024-08-20,23329.16,4199.25,2099.62,2099.63,0.0,27528.41,Marketing,False,,clean,,True
+79,INV-2024-1079,Summit Legal Advisors LLP,29AADCS9012M1ZY,2024-12-05,2024-12-20,46905.35,8442.96,4221.48,4221.48,0.0,55348.31,Professional Services,False,,clean,,True
+80,INV-2024-1080,Evergreen Facility Care,24AADCE1234N1ZS,2025-01-08,2025-02-07,20610.63,3709.91,1854.95,1854.96,0.0,24320.54,Maintenance,False,,clean,,True
+81,INV-2024-1081,DataStream Fiber Telecom,07AADCD5678P1ZX,2024-12-12,2025-01-26,10819.91,1947.58,0.0,0.0,1947.58,12767.49,Telecommunications,False,,clean,,True
+82,INV-2024-1082,NexGen SaaS Tools Inc,06AADCN3456Q1ZZ,2024-12-17,2025-01-31,25248.42,4544.72,2272.36,2272.36,0.0,29793.14,Software & Subscriptions,False,,clean,,True
+83,INV-2024-1083,UrbanCourier Logistics Ltd,24AADCU1234R1Z4,2025-01-22,2025-03-08,11181.06,2012.59,1006.29,1006.3,0.0,13193.65,Miscellaneous,False,,clean,,True
+84,INV-2024-1084,SecureAudit Cyber Services,33AADCS2345S1ZZ,2024-07-06,2024-08-20,52879.9,9518.38,4759.19,4759.19,0.0,62398.28,Professional Services,False,,clean,,True
+85,INV-2024-1085,TechVista Cloud Pvt Ltd,27AADCT1234F1ZO,2024-06-17,2024-07-17,39156.51,7048.17,3524.09,3524.08,0.0,46204.68,Software & Subscriptions,False,,clean,,True
+86,INV-2024-1086,Bharat Office Mart LLP,29AADCB5678G1ZC,2024-10-27,2024-12-11,4888.71,586.65,0.0,0.0,586.65,5475.36,Office Supplies,False,,clean,,True
+87,INV-2024-1087,Velocity Business Travels,09AADCV2345K1Z3,2024-09-10,2024-10-25,10258.46,512.92,0.0,0.0,512.92,10771.38,Travel,False,,clean,,True
+88,INV-2024-1088,SpiceRoute Corporate Catering,33AADCS7890J1ZX,2025-02-19,2025-04-05,16890.37,844.52,422.26,422.26,0.0,17734.89,Food & Dining,False,,clean,,True
+89,INV-2024-1089,GreenGrid Power Utilities,07AAECG3456I1ZJ,2024-11-07,2024-11-22,14613.19,2630.37,1315.18,1315.19,0.0,17243.56,Utilities,False,,clean,,True
+90,INV-2024-1090,Pinnacle Digital Marketing,27AADCP6789L1ZL,2024-10-13,2024-11-27,32528.49,5855.13,2927.57,2927.56,0.0,38383.62,Marketing,False,,clean,,True
+91,INV-2024-1091,Summit Legal Advisors LLP,29AADCS9012M1ZY,2024-11-22,2024-12-22,31633.19,5693.97,0.0,0.0,5693.97,37327.16,Professional Services,False,,clean,,True
+92,INV-2024-1092,Evergreen Facility Care,24AADCE1234N1ZS,2025-02-22,2025-03-24,6636.26,1194.53,0.0,0.0,1194.53,7830.79,Maintenance,False,,clean,,True
+93,INV-2024-1093,DataStream Fiber Telecom,07AADCD5678P1ZX,2024-07-31,2024-08-30,11251.67,2025.3,0.0,0.0,2025.3,13276.97,Telecommunications,False,,clean,,True
+94,INV-2024-1094,NexGen SaaS Tools Inc,06AADCN3456Q1ZZ,2024-08-25,2024-09-09,21050.86,3789.15,1894.58,1894.57,0.0,24840.01,Software & Subscriptions,False,,clean,,True
+95,INV-2024-1095,UrbanCourier Logistics Ltd,24AADCU1234R1Z4,2025-02-16,2025-03-03,10578.74,1904.17,952.09,952.08,0.0,12482.91,Miscellaneous,False,,clean,,True
+96,INV-2024-1096,SecureAudit Cyber Services,33AADCS2345S1ZZ,2024-10-30,2024-11-14,44560.94,8020.97,4010.49,4010.48,0.0,52581.91,Professional Services,False,,clean,,True
+97,INV-2024-1097,TechVista Cloud Pvt Ltd,27AADCT1234F1ZO,2024-09-21,2024-10-06,22889.91,4120.18,2060.09,2060.09,0.0,27010.09,Software & Subscriptions,False,,clean,,True
+98,INV-2024-1098,Bharat Office Mart LLP,29AADCB5678G1ZC,2024-10-05,2024-10-20,14091.83,1691.02,845.51,845.51,0.0,15782.85,Office Supplies,False,,clean,,True
+99,INV-2024-1099,Velocity Business Travels,09AADCV2345K1Z3,2025-01-25,2025-02-24,17772.5,888.62,444.31,444.31,0.0,18661.12,Travel,False,,clean,,True
+100,INV-2024-1100,SpiceRoute Corporate Catering,33AADCS7890J1ZX,2025-02-20,2025-03-22,13331.25,666.56,333.28,333.28,0.0,13997.81,Food & Dining,False,,clean,,True
+101,INV-2024-1101,GreenGrid Power Utilities,07AAECG3456I1ZJ,2024-12-09,2024-12-24,19856.94,3574.25,1787.12,1787.13,0.0,23431.19,Utilities,False,,clean,,True
+102,INV-2024-1102,Pinnacle Digital Marketing,27AADCP6789L1ZL,2025-01-26,2025-03-12,22748.4,4094.71,2047.36,2047.35,0.0,26843.11,Marketing,False,,clean,,True
+103,INV-2024-1103,Summit Legal Advisors LLP,29AADCS9012M1ZY,2024-04-17,2024-06-01,28180.92,5072.57,2536.28,2536.29,0.0,33253.49,Professional Services,False,,clean,,True
+104,INV-2024-1104,Evergreen Facility Care,24AADCE1234N1ZS,2025-01-04,2025-02-18,9650.41,1737.07,868.53,868.54,0.0,11387.48,Maintenance,False,,clean,,True
+105,INV-2024-1105,DataStream Fiber Telecom,07AADCD5678P1ZX,2025-02-23,2025-04-09,8029.35,1445.28,722.64,722.64,0.0,9474.63,Telecommunications,False,,clean,,True
+106,INV-2024-1106,NexGen SaaS Tools Inc,06AADCN3456Q1ZZ,2025-01-26,2025-02-10,38190.61,6874.31,3437.16,3437.15,0.0,45064.92,Software & Subscriptions,False,,clean,,True
+107,INV-2024-1107,UrbanCourier Logistics Ltd,24AADCU1234R1Z4,2024-06-06,2024-07-21,11236.05,2022.49,1011.25,1011.24,0.0,13258.54,Miscellaneous,False,,clean,,True
+108,INV-2024-1108,SecureAudit Cyber Services,33AADCS2345S1ZZ,2025-01-27,2025-02-26,50343.53,9061.84,4530.92,4530.92,0.0,59405.37,Professional Services,False,,clean,,True
+109,INV-2024-1109,TechVista Cloud Pvt Ltd,27AADCT1234F1ZO,2024-12-14,2024-12-29,24447.11,4400.48,2200.24,2200.24,0.0,28847.59,Software & Subscriptions,False,,clean,,True
+110,INV-2024-1110,Bharat Office Mart LLP,29AADCB5678G1ZC,2024-12-08,2025-01-22,3977.02,477.24,0.0,0.0,477.24,4454.26,Office Supplies,False,,clean,,True
+111,INV-2024-1111,Velocity Business Travels,09AADCV2345K1Z3,2024-12-28,2025-01-27,10227.03,511.35,255.68,255.67,0.0,10738.38,Travel,False,,clean,,True
+112,INV-2024-1112,SpiceRoute Corporate Catering,33AADCS7890J1ZX,2024-05-19,2024-06-18,11429.38,571.47,285.74,285.73,0.0,12000.85,Food & Dining,False,,clean,,True
+113,INV-2024-1113,GreenGrid Power Utilities,07AAECG3456I1ZJ,2024-05-18,2024-06-17,20125.61,3622.61,1811.31,1811.3,0.0,23748.22,Utilities,False,,clean,,True
+114,INV-2024-1114,Pinnacle Digital Marketing,27AADCP6789L1ZL,2025-01-13,2025-02-12,39571.44,7122.86,3561.43,3561.43,0.0,46694.3,Marketing,False,,clean,,True
+115,INV-2024-1115,Summit Legal Advisors LLP,29AADCS9012M1ZY,2024-07-24,2024-08-08,26889.25,4840.06,2420.03,2420.03,0.0,31729.31,Professional Services,False,,clean,,True
+116,INV-2024-1116,Evergreen Facility Care,24AADCE1234N1ZS,2025-02-24,2025-04-10,18757.91,3376.42,1688.21,1688.21,0.0,22134.33,Maintenance,False,,clean,,True
+117,INV-2024-1117,DataStream Fiber Telecom,07AADCD5678P1ZX,2024-06-13,2024-07-28,17352.91,3123.52,1561.76,1561.76,0.0,20476.43,Telecommunications,False,,clean,,True
+118,INV-2024-1118,NexGen SaaS Tools Inc,06AADCN3456Q1ZZ,2024-09-14,2024-10-29,22221.96,3999.95,1999.97,1999.98,0.0,26221.91,Software & Subscriptions,False,,clean,,True
+119,INV-2024-1119,UrbanCourier Logistics Ltd,24AADCU1234R1Z4,2024-08-18,2024-09-17,3624.08,652.33,326.17,326.16,0.0,4276.41,Miscellaneous,False,,clean,,True
+120,INV-2024-1120,SecureAudit Cyber Services,33AADCS2345S1ZZ,2024-08-24,2024-10-08,36112.56,6500.26,3250.13,3250.13,0.0,42612.82,Professional Services,False,,clean,,True
+121,INV-2024-1121,TechVista Cloud Pvt Ltd,27AADCT1234F1ZO,2024-09-02,2024-09-17,39945.97,7190.27,3595.14,3595.13,0.0,47136.24,Software & Subscriptions,False,,clean,,True
+122,INV-2024-1122,Bharat Office Mart LLP,29AADCB5678G1ZC,2024-12-29,2025-02-12,5009.58,601.15,300.57,300.58,0.0,5610.73,Office Supplies,False,,clean,,True
+123,INV-2024-1123,Velocity Business Travels,09AADCV2345K1Z3,2024-05-10,2024-06-09,20256.17,1012.81,0.0,0.0,1012.81,21268.98,Travel,False,,clean,,True
+124,INV-2024-1124,SpiceRoute Corporate Catering,33AADCS7890J1ZX,2024-05-16,2024-06-15,10338.77,516.94,258.47,258.47,0.0,10855.71,Food & Dining,False,,clean,,True
+125,INV-2024-1125,GreenGrid Power Utilities,07AAECG3456I1ZJ,2024-09-18,2024-10-03,14752.44,2655.44,1327.72,1327.72,0.0,17407.88,Utilities,False,,clean,,True
+126,INV-2024-1126,Pinnacle Digital Marketing,27AADCP6789L1ZL,2024-08-10,2024-08-25,31845.95,5732.27,2866.14,2866.13,0.0,37578.22,Marketing,False,,clean,,True
+127,INV-2024-1127,Summit Legal Advisors LLP,29AADCS9012M1ZY,2024-09-13,2024-10-28,46095.96,8297.27,0.0,0.0,8297.27,54393.23,Professional Services,False,,clean,,True
+128,INV-2024-1128,Evergreen Facility Care,24AADCE1234N1ZS,2024-11-23,2024-12-23,8688.88,1564.0,782.0,782.0,0.0,10252.88,Maintenance,False,,clean,,True
+129,INV-2024-1129,DataStream Fiber Telecom,07AADCD5678P1ZX,2024-10-14,2024-11-13,7967.13,1434.08,0.0,0.0,1434.08,9401.21,Telecommunications,False,,clean,,True
+130,INV-2024-1130,NexGen SaaS Tools Inc,06AADCN3456Q1ZZ,2024-07-06,2024-08-05,26520.86,4773.75,0.0,0.0,4773.75,31294.61,Software & Subscriptions,False,,clean,,True
+131,INV-2024-1131,UrbanCourier Logistics Ltd,24AADCU1234R1Z4,2024-05-14,2024-06-28,7413.6,1334.45,667.23,667.22,0.0,8748.05,Miscellaneous,False,,clean,,True
+132,INV-2024-1132,SecureAudit Cyber Services,33AADCS2345S1ZZ,2024-09-21,2024-11-05,26557.24,4780.3,2390.15,2390.15,0.0,31337.54,Professional Services,False,,clean,,True
+133,INV-2024-1133,TechVista Cloud Pvt Ltd,27AADCT1234F1ZO,2025-02-03,2025-02-18,19937.52,3588.75,1794.38,1794.37,0.0,23526.27,Software & Subscriptions,False,,clean,,True
+134,INV-2024-1134,Bharat Office Mart LLP,29AADCB5678G1ZC,2025-01-12,2025-02-11,4396.52,527.58,263.79,263.79,0.0,4924.1,Office Supplies,False,,clean,,True
+135,INV-2024-1135,Velocity Business Travels,09AADCV2345K1Z3,2024-09-22,2024-10-22,27104.06,1355.2,0.0,0.0,1355.2,28459.26,Travel,False,,clean,,True
+136,INV-2024-1136,SpiceRoute Corporate Catering,33AADCS7890J1ZX,2024-12-16,2025-01-30,7439.57,371.98,185.99,185.99,0.0,7811.55,Food & Dining,False,,clean,,True
+137,INV-2024-1137,GreenGrid Power Utilities,07AAECG3456I1ZJ,2024-04-23,2024-05-23,31204.74,5616.85,2808.43,2808.42,0.0,36821.59,Utilities,False,,clean,,True
+138,INV-2024-1138,Pinnacle Digital Marketing,27AADCP6789L1ZL,2024-08-01,2024-08-31,37319.98,6717.6,3358.8,3358.8,0.0,44037.58,Marketing,False,,clean,,True
+139,INV-2024-1139,Summit Legal Advisors LLP,29AADCS9012M1ZY,2024-11-12,2024-12-12,53374.81,9607.47,0.0,0.0,9607.47,62982.28,Professional Services,False,,clean,,True
+140,INV-2024-1140,Evergreen Facility Care,24AADCE1234N1ZS,2024-05-23,2024-07-07,10585.69,1905.42,952.71,952.71,0.0,12491.11,Maintenance,False,,clean,,True
+141,INV-2024-1141,DataStream Fiber Telecom,07AADCD5678P1ZX,2024-06-15,2024-07-15,15770.46,2838.68,1419.34,1419.34,0.0,18609.14,Telecommunications,False,,clean,,True
+142,INV-2024-1142,NexGen SaaS Tools Inc,06AADCN3456Q1ZZ,2024-10-15,2024-10-30,37499.57,6749.92,3374.96,3374.96,0.0,44249.49,Software & Subscriptions,False,,clean,,True
+143,INV-2024-1143,UrbanCourier Logistics Ltd,24AADCU1234R1Z4,2024-04-20,2024-05-20,4978.03,896.05,448.02,448.03,0.0,5874.08,Miscellaneous,False,,clean,,True
+144,INV-2024-1144,SecureAudit Cyber Services,33AADCS2345S1ZZ,2024-12-27,2025-01-26,37953.29,6831.59,0.0,0.0,6831.59,44784.88,Professional Services,False,,clean,,True
+145,INV-2024-1145,TechVista Cloud Pvt Ltd,27AADCT1234F1ZO,2024-11-21,2024-12-06,46718.39,8409.31,4204.65,4204.66,0.0,55127.7,Software & Subscriptions,False,,clean,,True
+146,INV-2024-1146,Bharat Office Mart LLP,29AADCB5678G1ZC,2024-07-05,2024-08-19,12703.56,1524.43,762.22,762.21,0.0,14227.99,Office Supplies,False,,clean,,True
+147,INV-2024-1147,Velocity Business Travels,09AADCV2345K1Z3,2025-01-09,2025-01-24,10511.93,525.6,0.0,0.0,525.6,11037.53,Travel,False,,clean,,True
+148,INV-2024-1148,SpiceRoute Corporate Catering,33AADCS7890J1ZX,2024-08-02,2024-09-16,16688.64,834.43,417.21,417.22,0.0,17523.07,Food & Dining,False,,clean,,True
+149,INV-2024-1149,GreenGrid Power Utilities,07AAECG3456I1ZJ,2024-06-09,2024-06-24,28334.68,5100.24,0.0,0.0,5100.24,33434.92,Utilities,False,,clean,,True
+150,INV-2025-1150,Pinnacle Digital Marketing,27AADCP6789L1ZL,2024-12-20,2025-01-19,40614.28,7310.57,3655.28,3655.29,0.0,47924.85,Marketing,False,,clean,,True
+151,INV-2025-1151,Summit Legal Advisors LLP,29AADCS9012M1ZY,2024-11-10,2024-12-10,43721.23,7869.82,3934.91,3934.91,0.0,51591.05,Professional Services,False,,clean,,True
+152,INV-2025-1152,Evergreen Facility Care,24AADCE1234N1ZS,2024-05-13,2024-06-27,12876.18,2317.71,0.0,0.0,2317.71,15193.89,Maintenance,False,,clean,,True
+153,INV-2025-1153,DataStream Fiber Telecom,07AADCD5678P1ZX,2024-05-11,2024-06-10,8341.76,1501.52,750.76,750.76,0.0,9843.28,Telecommunications,False,,clean,,True
+154,INV-2025-1154,NexGen SaaS Tools Inc,06AADCN3456Q1ZZ,2024-08-19,2024-10-03,19277.92,3470.03,1735.02,1735.01,0.0,22747.95,Software & Subscriptions,False,,clean,,True
+155,INV-2025-1155,UrbanCourier Logistics Ltd,24AADCU1234R1Z4,2024-04-18,2024-05-03,11994.67,2159.04,1079.52,1079.52,0.0,14153.71,Miscellaneous,False,,clean,,True
+156,INV-2025-1156,SecureAudit Cyber Services,33AADCS2345S1ZZ,2024-11-14,2024-11-29,28967.82,5214.21,2607.11,2607.1,0.0,34182.03,Professional Services,False,,clean,,True
+157,INV-2025-1157,TechVista Cloud Pvt Ltd,27AADCT1234F1ZO,2024-12-22,2025-01-21,23094.72,4157.05,2078.53,2078.52,0.0,27251.77,Software & Subscriptions,False,,clean,,True
+158,INV-2025-1158,Bharat Office Mart LLP,29AADCB5678G1ZC,2024-11-18,2024-12-03,4795.37,575.44,0.0,0.0,575.44,5370.81,Office Supplies,False,,clean,,True
+159,INV-2025-1159,Velocity Business Travels,09AADCV2345K1Z3,2024-12-17,2025-01-01,18960.11,948.01,474.0,474.01,0.0,19908.12,Travel,False,,clean,,True
+160,INV-2025-1160,SpiceRoute Corporate Catering,33AADCS7890J1ZX,2025-01-19,2025-02-18,18287.4,914.37,0.0,0.0,914.37,19201.77,Food & Dining,False,,clean,,True
+161,INV-2024-1103,Summit Legal Advisors LLP,29AADCS9012M1ZY,2024-04-17,2024-06-01,28180.92,5072.57,2536.28,2536.29,0.0,33253.49,Professional Services,True,duplicate,exact_duplicate,103,True
+162,INV-2024-1071,UrbanCourier Logistics Ltd,24AADCU1234R1Z4,2024-08-01,2024-08-16,11991.62,2158.49,1079.24,1079.25,0.0,14150.11,Miscellaneous,True,duplicate,exact_duplicate,71,True
+163,INV-2024-1017,GreenGrid Power Utilities,07AAECG3456I1ZJ,2025-01-21,2025-02-20,18188.12,3273.86,1636.93,1636.93,0.0,21461.98,Utilities,True,duplicate,exact_duplicate,17,True
+164,INV-2024-1079,Summit Legal Advisors LLP,29AADCS9012M1ZY,2024-12-05,2024-12-20,46905.35,8442.96,4221.48,4221.48,0.0,55348.31,Professional Services,True,duplicate,exact_duplicate,79,True
+165,INV-2024-1114,Pinnacle Digital Marketing,27AADCP6789L1ZL,2025-01-13,2025-02-12,39571.44,7122.86,3561.43,3561.43,0.0,46694.3,Marketing,True,duplicate,exact_duplicate,114,True
+166,INV-2024-1012,SecureAudit Cyber Services,33AADCS2345S1ZZ,2024-04-01,2024-05-16,54679.86,9842.37,0.0,0.0,9842.37,64522.23,Professional Services,True,duplicate,exact_duplicate,12,True
+167,INV-2024-1009,DataStream Fiber Telecom,07AADCD5678P1ZX,2024-12-09,2024-12-24,16162.61,2909.27,0.0,0.0,2909.27,19071.88,Telecommunications,True,duplicate,exact_duplicate,9,True
+168,INV-2024-1040,SpiceRoute Corporate Catering,33AADCS7890J1ZX,2024-06-05,2024-06-20,16326.62,816.33,0.0,0.0,816.33,17142.95,Food & Dining,True,duplicate,exact_duplicate,40,True
+169,INV-2024-1051,Velocity Business Travels,09AADCV2345K1Z3,2024-12-05,2024-12-20,21334.11,1066.71,533.36,533.35,0.0,22400.82,Travel,True,duplicate,exact_duplicate,51,True
+170,INV-2024-1092,Evergreen Facility Care,24AADCE1234N1ZS,2025-02-22,2025-03-24,6636.26,1194.53,0.0,0.0,1194.53,7830.79,Maintenance,True,duplicate,exact_duplicate,92,True
+171,INV-2024-1093R,DataStream Fiber Telecom,07AADCD5678P1ZX,2024-07-31,2024-08-30,11251.67,2025.3,0.0,0.0,2025.3,13276.97,Telecommunications,True,duplicate,near_duplicate,93,True
+172,INV0-2024-1062,Bharat Office Mart LLP,29AADCB5678G1ZC,2024-04-10,2024-04-24,13181.18,1581.74,790.87,790.87,0.0,14762.92,Office Supplies,True,duplicate,near_duplicate,62,True
+173,INV-2024-1068R,Evergreen Facility Care,24AADCE1234N1ZS,2024-05-29,2024-06-13,19154.44,3447.8,1723.9,1723.9,0.0,22602.24,Maintenance,True,duplicate,near_duplicate,68,True
+174,INV0-2024-1053,GreenGrid Power Utilities,07AAECG3456I1ZJ,2024-11-21,2024-12-19,29237.99,5262.84,2631.42,2631.42,0.0,34500.83,Utilities,True,duplicate,near_duplicate,53,True
+175,INV-2024-1099R,Velocity Business Travels,09AADCV2345K1Z3,2025-01-25,2025-02-24,17772.5,888.62,444.31,444.31,0.0,18661.12,Travel,True,duplicate,near_duplicate,99,True
+176,INV0-2024-1106,NexGen SaaS Tools Inc,06AADCN3456Q1ZZ,2025-01-28,2025-02-10,38190.61,6874.31,3437.16,3437.15,0.0,45064.92,Software & Subscriptions,True,duplicate,near_duplicate,106,True
+177,INV-2024-1074R,Bharat Office Mart LLP,29AADCB5678G1ZC,2024-12-09,2025-01-08,6883.73,826.05,0.0,0.0,826.05,7709.78,Office Supplies,True,duplicate,near_duplicate,74,True
+178,INV0-2024-1010,NexGen SaaS Tools Inc,06AADCN3456Q1ZZ,2024-04-09,2024-05-21,12319.26,2217.47,1108.73,1108.74,0.0,14536.73,Software & Subscriptions,True,duplicate,near_duplicate,10,True
+179,INV-2024-1041R,GreenGrid Power Utilities,07AAECG3456I1ZJ,2024-09-12,2024-10-12,29288.17,5271.87,2635.93,2635.94,0.0,34560.04,Utilities,True,duplicate,near_duplicate,41,True
+180,INV0-2024-1083,UrbanCourier Logistics Ltd,24AADCU1234R1Z4,2025-01-25,2025-03-08,11181.06,2012.59,1006.29,1006.3,0.0,13193.65,Miscellaneous,True,duplicate,near_duplicate,83,True
+181,BILL-2025-1161,TechVista Cloud Pvt Ltd,27AADCT1234F1Z0,2024-09-13,2024-09-28,30747.05,5534.47,0.0,0.0,5534.47,36281.52,Software & Subscriptions,True,invalid_gst,gst_bad_checksum,,True
+182,BILL-2025-1162,Bharat Office Mart LLP,88AADCB5678G1ZC,2024-09-03,2024-09-18,5281.64,633.8,0.0,0.0,633.8,5915.44,Office Supplies,True,invalid_gst,gst_invalid_state,,True
+183,BILL-2025-1163,Velocity Business Travels,09AADCV2345K1A3,2025-02-02,2025-02-17,13113.1,655.65,0.0,0.0,655.65,13768.75,Travel,True,invalid_gst,gst_bad_pos14,,True
+184,BILL-2025-1164,SpiceRoute Corporate Catering,33AADCS7890J,2024-11-10,2024-12-25,13619.88,680.99,0.0,0.0,680.99,14300.87,Food & Dining,True,invalid_gst,gst_wrong_length,,True
+185,BILL-2025-1165,GreenGrid Power Utilities,27ABC1234INVALID,2024-05-18,2024-07-02,28613.77,5150.48,2575.24,2575.24,0.0,33764.25,Utilities,True,invalid_gst,gst_malformed,,True
+186,BILL-2025-1166,Pinnacle Digital Marketing,27AADCP6789L1Z0,2024-11-01,2024-11-16,16977.13,3055.88,1527.94,1527.94,0.0,20033.01,Marketing,True,invalid_gst,gst_bad_checksum,,True
+187,BILL-2025-1167,Summit Legal Advisors LLP,99AADCS9012M1ZY,2024-08-25,2024-09-24,52426.6,9436.79,4718.4,4718.39,0.0,61863.39,Professional Services,True,invalid_gst,gst_invalid_state,,True
+188,BILL-2025-1168,Evergreen Facility Care,24AADCE1234N1XS,2025-01-31,2025-03-17,8542.73,1537.69,768.85,768.84,0.0,10080.42,Maintenance,True,invalid_gst,gst_bad_pos14,,True
+189,BILL-2025-1169,DataStream Fiber Telecom,07AADCD5678P,2025-02-03,2025-03-05,10227.18,1840.89,920.45,920.44,0.0,12068.07,Telecommunications,True,invalid_gst,gst_wrong_length,,True
+190,BILL-2025-1170,NexGen SaaS Tools Inc,27ABC1234INVALID,2024-10-15,2024-10-30,12362.43,2225.24,1112.62,1112.62,0.0,14587.67,Software & Subscriptions,True,invalid_gst,gst_malformed,,True
+191,BILL-2025-1171,UrbanCourier Logistics Ltd,24AADCU1234R1Z0,2024-10-25,2024-12-09,6685.64,1203.42,601.71,601.71,0.0,7889.06,Miscellaneous,True,invalid_gst,gst_bad_checksum,,True
+192,BILL-2025-1172,SecureAudit Cyber Services,45AADCS2345S1ZZ,2024-06-23,2024-07-08,37113.47,6680.42,3340.21,3340.21,0.0,43793.89,Professional Services,True,invalid_gst,gst_invalid_state,,True
+193,BILL-2025-1173,TechVista Cloud Pvt Ltd,27AADCT1234F19O,2024-11-30,2024-12-15,36502.88,6570.52,3285.26,3285.26,0.0,43073.4,Software & Subscriptions,True,invalid_gst,gst_bad_pos14,,True
+194,BILL-2025-1174,Bharat Office Mart LLP,29AADCB5678G,2025-01-08,2025-02-07,13324.45,1598.93,799.47,799.46,0.0,14923.38,Office Supplies,True,invalid_gst,gst_wrong_length,,True
+195,BILL-2025-1175,Velocity Business Travels,27ABC1234INVALID,2024-11-10,2024-12-25,25155.39,1257.77,628.88,628.89,0.0,26413.16,Travel,True,invalid_gst,gst_malformed,,True
+196,BILL-2025-1176,SpiceRoute Corporate Catering,33AADCS7890J1Z0,2025-02-03,2025-03-05,8599.79,429.99,0.0,0.0,429.99,9029.78,Food & Dining,True,invalid_gst,gst_bad_checksum,,True
+197,BILL-2025-1177,GreenGrid Power Utilities,99AAECG3456I1ZJ,2024-09-18,2024-10-18,16433.31,2958.0,1479.0,1479.0,0.0,19391.31,Utilities,True,invalid_gst,gst_invalid_state,,True
+198,BILL-2025-1178,Pinnacle Digital Marketing,27AADCP6789L1XL,2025-01-05,2025-02-04,28627.68,5152.98,2576.49,2576.49,0.0,33780.66,Marketing,True,invalid_gst,gst_bad_pos14,,True
+199,BILL-2025-1179,Summit Legal Advisors LLP,29AADCS9012M,2024-07-18,2024-08-02,60267.42,10848.14,5424.07,5424.07,0.0,71115.56,Professional Services,True,invalid_gst,gst_wrong_length,,True
+200,BILL-2025-1180,Evergreen Facility Care,27ABC1234INVALID,2025-01-22,2025-03-08,10545.59,1898.21,949.11,949.1,0.0,12443.8,Maintenance,True,invalid_gst,gst_malformed,,True
+201,TAX-2025-1181,TechVista Cloud Pvt Ltd,27AADCT1234F1ZO,2024-09-05,2024-10-20,28117.93,5061.23,2530.61,2530.62,0.0,44890.96,Software & Subscriptions,True,amount_mismatch,amount_inflated_total,,True
+202,TAX-2025-1182,Bharat Office Mart LLP,29AADCB5678G1ZC,2025-02-20,2025-04-06,4369.32,906.02,0.0,0.0,524.32,4893.64,Office Supplies,True,amount_mismatch,amount_tax_mismatch,,True
+203,TAX-2025-1183,Velocity Business Travels,09AADCV2345K1Z3,2024-06-30,2024-07-30,22290.52,1672.85,1115.58,557.27,0.0,23963.37,Travel,True,amount_mismatch,amount_cgst_sgst_skew,,True
+204,TAX-2025-1184,SpiceRoute Corporate Catering,33AADCS7890J1ZX,2024-04-30,2024-05-15,13536.37,6025.58,0.0,0.0,6025.58,19561.95,Food & Dining,True,amount_mismatch,amount_excessive_tax_rate,,True
+205,TAX-2025-1185,GreenGrid Power Utilities,07AAECG3456I1ZJ,2024-09-06,2024-09-21,22865.01,-4115.7,0.0,0.0,4115.7,18749.31,Utilities,True,amount_mismatch,amount_negative_amount,,True
+206,TAX-2025-1186,Pinnacle Digital Marketing,27AADCP6789L1ZL,2024-06-18,2024-08-02,15305.82,2755.05,1377.53,1377.52,0.0,18060.87,Marketing,True,amount_mismatch,amount_line_items_mismatch,,True
+207,TAX-2025-1187,Summit Legal Advisors LLP,29AADCS9012M1ZY,2024-04-18,2024-06-02,40720.83,7329.75,3664.88,3664.87,0.0,56881.99,Professional Services,True,amount_mismatch,amount_inflated_total,,True
+208,TAX-2025-1188,Evergreen Facility Care,24AADCE1234N1ZS,2024-11-15,2024-12-30,11388.13,3561.02,1024.93,1024.93,0.0,13437.99,Maintenance,True,amount_mismatch,amount_tax_mismatch,,True
+209,TAX-2025-1189,DataStream Fiber Telecom,07AADCD5678P1ZX,2024-04-14,2024-05-14,12574.75,3007.25,1875.52,1131.73,0.0,15582.0,Telecommunications,True,amount_mismatch,amount_cgst_sgst_skew,,True
+210,TAX-2025-1190,NexGen SaaS Tools Inc,06AADCN3456Q1ZZ,2025-03-18,2025-04-02,21740.08,8769.92,0.0,0.0,8769.92,30510.0,Software & Subscriptions,True,amount_mismatch,amount_excessive_tax_rate,,True
+211,TAX-2025-1191,UrbanCourier Logistics Ltd,24AADCU1234R1Z4,2024-06-18,2024-07-18,7314.33,-1316.58,658.29,658.29,0.0,5997.75,Miscellaneous,True,amount_mismatch,amount_negative_amount,,True
+212,TAX-2025-1192,SecureAudit Cyber Services,33AADCS2345S1ZZ,2025-01-05,2025-02-04,25821.05,4647.79,0.0,0.0,4647.79,30468.84,Professional Services,True,amount_mismatch,amount_line_items_mismatch,,True
+213,TAX-2025-1193,TechVista Cloud Pvt Ltd,27AADCT1234F1ZO,2024-07-23,2024-09-06,37542.41,6757.63,3378.82,3378.81,0.0,63135.24,Software & Subscriptions,True,amount_mismatch,amount_inflated_total,,True
+214,TAX-2025-1194,Bharat Office Mart LLP,29AADCB5678G1ZC,2024-05-09,2024-06-08,9403.26,2061.84,564.2,564.19,0.0,10531.65,Office Supplies,True,amount_mismatch,amount_tax_mismatch,,True
+215,TAX-2025-1195,Velocity Business Travels,09AADCV2345K1Z3,2024-05-04,2024-06-03,11600.69,852.16,562.14,290.02,0.0,12452.85,Travel,True,amount_mismatch,amount_cgst_sgst_skew,,True
+216,TAX-2025-1196,SpiceRoute Corporate Catering,33AADCS7890J1ZX,2024-07-12,2024-07-27,9126.76,5008.99,0.0,0.0,5008.99,14135.75,Food & Dining,True,amount_mismatch,amount_excessive_tax_rate,,True
+217,TAX-2025-1197,GreenGrid Power Utilities,07AAECG3456I1ZJ,2025-03-11,2025-04-10,31911.52,-5744.07,0.0,0.0,5744.07,26167.45,Utilities,True,amount_mismatch,amount_negative_amount,,True
+218,TAX-2025-1198,Pinnacle Digital Marketing,27AADCP6789L1ZL,2024-12-04,2025-01-18,18914.89,3404.68,0.0,0.0,3404.68,22319.57,Marketing,True,amount_mismatch,amount_line_items_mismatch,,True
+219,TAX-2025-1199,Summit Legal Advisors LLP,29AADCS9012M1ZY,2024-08-30,2024-09-14,50763.76,9137.48,4568.74,4568.74,0.0,75702.17,Professional Services,True,amount_mismatch,amount_inflated_total,,True
+220,TAX-2025-1200,Evergreen Facility Care,24AADCE1234N1ZS,2024-05-03,2024-06-02,20092.45,5267.36,0.0,0.0,3616.64,23709.09,Maintenance,True,amount_mismatch,amount_tax_mismatch,,True
+221,INV-2025-1201,Apex Shell Trading Co #1,27AAECA9988K1ZU,2024-12-01,2024-12-16,850000.0,153000.0,76500.0,76500.0,0.0,1003000.0,Miscellaneous,True,vendor_anomaly,unseen_high_value_vendor,,True
+222,INV-2025-1202,QuickSettle Holdings #2,07AAECQ7766L1ZQ,2024-08-18,2024-10-02,850000.0,153000.0,76500.0,76500.0,0.0,1003000.0,Miscellaneous,True,vendor_anomaly,unseen_high_value_vendor,,True
+223,INV-2025-1203,Phantom Supply Network #3,29AAECP5544M1ZV,2024-11-18,2024-12-18,450000.0,81000.0,40500.0,40500.0,0.0,531000.0,Professional Services,True,vendor_anomaly,unseen_high_value_vendor,,True
+224,INV-2025-1204,OmniBridge Ventures #4,09AAECO3322N1Z8,2025-01-14,2025-02-13,1100000.0,198000.0,99000.0,99000.0,0.0,1298000.0,Miscellaneous,True,vendor_anomaly,unseen_high_value_vendor,,True
+225,INV-2025-1205,SilverLine Facade Corp #5,24AAECS1100P1ZK,2024-12-19,2025-01-03,350000.0,63000.0,31500.0,31500.0,0.0,413000.0,Marketing,True,vendor_anomaly,unseen_high_value_vendor,,True
+226,INV-2025-1206,ZeroTrace Logistics #6,33AAECZ8811Q1ZO,2025-01-17,2025-02-01,600000.0,108000.0,54000.0,54000.0,0.0,708000.0,Miscellaneous,True,vendor_anomaly,unseen_high_value_vendor,,True
+227,INV-2025-1207,RapidFund Advisory #7,06AAECR6622R1ZU,2024-10-27,2024-11-11,850000.0,153000.0,0.0,0.0,153000.0,1003000.0,Professional Services,True,vendor_anomaly,unseen_high_value_vendor,,True
+228,INV-2025-1208,Vortex Global Exports #8,27AAECV4433S1ZN,2025-02-23,2025-03-10,250000.0,45000.0,22500.0,22500.0,0.0,295000.0,Office Supplies,True,vendor_anomaly,unseen_high_value_vendor,,True
+229,INV-2025-1209,Apex Shell Trading Co #9,27AAECA9988K1ZU,2024-08-07,2024-08-22,1100000.0,198000.0,99000.0,99000.0,0.0,1298000.0,Miscellaneous,True,vendor_anomaly,unseen_high_value_vendor,,True
+230,INV-2025-1210,QuickSettle Holdings #10,07AAECQ7766L1ZQ,2024-11-01,2024-12-01,850000.0,153000.0,76500.0,76500.0,0.0,1003000.0,Miscellaneous,True,vendor_anomaly,unseen_high_value_vendor,,True
+231,INV-2025-1211,UrbanCourier Logistics Ltd,24AADCU1234R1Z4,2024-10-01,2024-10-16,127802.87,23004.52,11502.26,11502.26,0.0,150807.39,Miscellaneous,True,vendor_anomaly,known_vendor_amount_spike,,True
+232,INV-2025-1212,SecureAudit Cyber Services,33AADCS2345S1ZZ,2024-07-30,2024-08-29,544046.48,97928.37,48964.18,48964.19,0.0,641974.85,Professional Services,True,vendor_anomaly,known_vendor_amount_spike,,True
+233,INV-2025-1213,TechVista Cloud Pvt Ltd,27AADCT1234F1ZO,2024-08-30,2024-09-29,758947.73,136610.59,68305.29,68305.3,0.0,895558.32,Software & Subscriptions,True,vendor_anomaly,known_vendor_amount_spike,,True
+234,INV-2025-1214,Bharat Office Mart LLP,29AADCB5678G1ZC,2024-12-27,2025-01-11,195770.25,23492.43,11746.22,11746.21,0.0,219262.68,Office Supplies,True,vendor_anomaly,known_vendor_amount_spike,,True
+235,INV-2025-1215,Velocity Business Travels,09AADCV2345K1Z3,2024-05-25,2024-07-09,284997.69,14249.88,7124.94,7124.94,0.0,299247.57,Travel,True,vendor_anomaly,known_vendor_amount_spike,,True
+236,INV-2025-1216,SpiceRoute Corporate Catering,33AADCS7890J1ZX,2025-03-24,2025-04-23,149746.23,7487.31,3743.66,3743.65,0.0,157233.54,Food & Dining,True,vendor_anomaly,known_vendor_amount_spike,,True
+237,INV-2025-1217,GreenGrid Power Utilities,07AAECG3456I1ZJ,2025-01-03,2025-02-17,457679.51,82382.31,0.0,0.0,82382.31,540061.82,Utilities,True,vendor_anomaly,known_vendor_amount_spike,,True
+238,INV-2025-1218,Pinnacle Digital Marketing,27AADCP6789L1ZL,2024-07-06,2024-07-21,439276.43,79069.76,39534.88,39534.88,0.0,518346.19,Marketing,True,vendor_anomaly,known_vendor_amount_spike,,True
+239,INV-2025-1219,Summit Legal Advisors LLP,29AADCS9012M1ZY,2024-08-23,2024-10-07,580018.9,104403.4,52201.7,52201.7,0.0,684422.3,Professional Services,True,vendor_anomaly,known_vendor_amount_spike,,True
+240,INV-2025-1220,Evergreen Facility Care,24AADCE1234N1ZS,2024-10-31,2024-12-15,227976.64,41035.8,20517.9,20517.9,0.0,269012.44,Maintenance,True,vendor_anomaly,known_vendor_amount_spike,,True
+241,INV-2024-1135,Velocity Business Travels,99AADCV2345K1Z3,2024-10-09,2024-10-24,27104.06,1355.2,0.0,0.0,1355.2,28459.26,Travel,True,duplicate;invalid_gst,combo_dup_gst,135,True
+242,INV-2024-1134,Bharat Office Mart LLP,00AADCB5678G1ZC,2024-11-13,2024-12-28,4396.52,527.58,263.79,263.79,0.0,4924.1,Office Supplies,True,duplicate;invalid_gst,combo_dup_gst,134,True
+243,INV-2025-1157,TechVista Cloud Pvt Ltd,27AADCT1234F,2025-03-06,2025-04-20,23094.72,4157.05,2078.53,2078.52,0.0,27251.77,Software & Subscriptions,True,duplicate;invalid_gst,combo_dup_gst,157,True
+244,INV-2025-1151,Summit Legal Advisors LLP,29AADCS9012M,2024-08-25,2024-09-24,43721.23,7869.82,3934.91,3934.91,0.0,51591.05,Professional Services,True,duplicate;invalid_gst,combo_dup_gst,151,True
+245,INV-2024-1138,Pinnacle Digital Marketing,27AADCP6789L,2024-09-29,2024-10-14,37319.98,6717.6,3358.8,3358.8,0.0,44037.58,Marketing,True,duplicate;invalid_gst,combo_dup_gst,138,True
+246,INV-2024-1123,Velocity Business Travels,09AADCV2345K,2025-03-21,2025-04-05,20256.17,1012.81,0.0,0.0,1012.81,21268.98,Travel,True,duplicate;invalid_gst,combo_dup_gst,123,True
+247,CMB-2025-1221,TechVista Cloud Pvt Ltd,27AADCT1234F1XO,2024-11-01,2024-12-01,21782.56,10040.63,0.0,0.0,10040.63,31823.19,Software & Subscriptions,True,invalid_gst;amount_mismatch,combo_gst_amount,,True
+248,CMB-2025-1222,Velocity Business Travels,99AADCV2345K1Z3,2024-10-14,2024-11-13,8790.0,3992.6,0.0,0.0,3992.6,12782.6,Travel,True,invalid_gst;amount_mismatch,combo_gst_amount,,True
+249,CMB-2025-1223,GreenGrid Power Utilities,07AAECG3456I1AJ,2024-12-02,2025-01-01,24590.01,11680.42,0.0,0.0,11680.42,36270.43,Utilities,True,invalid_gst;amount_mismatch,combo_gst_amount,,True
+250,CMB-2025-1224,Summit Legal Advisors LLP,29AADCS9012M,2024-10-16,2024-11-15,35389.45,13349.78,0.0,0.0,13349.78,48739.23,Professional Services,True,invalid_gst;amount_mismatch,combo_gst_amount,,True
+251,CMB-2025-1225,DataStream Fiber Telecom,07AADCD5678P,2024-09-27,2024-11-11,18814.28,3386.57,1693.29,1693.28,0.0,27701.46,Telecommunications,True,invalid_gst;amount_mismatch,combo_gst_amount,,True
+252,CMB-2025-1226,UrbanCourier Logistics Ltd,24AADCU1234R,2024-08-01,2024-09-15,10245.89,3451.51,922.13,922.13,0.0,12090.15,Miscellaneous,True,invalid_gst;amount_mismatch,combo_gst_amount,,True
+253,CMB-2025-1227,Apex Shell Trading Co Combo 1,27AAECA9988K1ZU,2024-11-26,2025-01-10,400000.0,164226.61,0.0,0.0,164226.61,564226.61,Miscellaneous,True,amount_mismatch;vendor_anomaly,combo_amount_vendor,,True
+254,CMB-2025-1228,QuickSettle Holdings Combo 2,07AAECQ7766L1ZQ,2025-02-23,2025-03-25,500000.0,216830.07,0.0,0.0,216830.07,716830.07,Miscellaneous,True,amount_mismatch;vendor_anomaly,combo_amount_vendor,,True
+255,CMB-2025-1229,Phantom Supply Network Combo 3,29AAECP5544M1ZV,2025-03-01,2025-04-15,600000.0,108000.0,0.0,0.0,108000.0,977525.84,Miscellaneous,True,amount_mismatch;vendor_anomaly,combo_amount_vendor,,True
+256,CMB-2025-1230,OmniBridge Ventures Combo 4,09AAECO3322N1Z8,2024-12-07,2024-12-22,700000.0,190386.07,63000.0,63000.0,0.0,826000.0,Miscellaneous,True,amount_mismatch;vendor_anomaly,combo_amount_vendor,,True
+257,CMB-2025-1231,SilverLine Facade Corp Combo 5,24AAECS1100P1ZK,2024-07-17,2024-08-16,800000.0,209127.55,0.0,0.0,144000.0,944000.0,Miscellaneous,True,amount_mismatch;vendor_anomaly,combo_amount_vendor,,True
+258,CMB-2025-1232,ZeroTrace Logistics Combo 6,33AAECZ8811Q1ZO,2024-10-23,2024-11-22,900000.0,401926.68,0.0,0.0,401926.68,1301926.68,Miscellaneous,True,amount_mismatch;vendor_anomaly,combo_amount_vendor,,True
+259,INV-2024-1125,ShadowCombo Vendor 1,07AAECG3456I19J,2024-05-23,2024-07-07,550000.0,99000.0,49500.0,49500.0,0.0,878189.03,Utilities,True,duplicate;invalid_gst;amount_mismatch;vendor_anomaly,combo_all_four,125,True
+260,INV-2025-1156,ShadowCombo Vendor 2,33AADCS2345S1AZ,2024-07-21,2024-08-20,600000.0,185207.06,54000.0,54000.0,0.0,708000.0,Professional Services,True,duplicate;invalid_gst;amount_mismatch;vendor_anomaly,combo_all_four,156,True
+261,INV-2025-1155,ShadowCombo Vendor 3,24AADCU1234R1A4,2024-08-10,2024-09-09,650000.0,255423.49,0.0,0.0,255423.49,905423.49,Miscellaneous,True,duplicate;invalid_gst;amount_mismatch;vendor_anomaly,combo_all_four,155,True
+262,INV-2024-1126,ShadowCombo Vendor 4,88AADCP6789L1ZL,2024-11-04,2024-12-04,700000.0,365769.12,0.0,0.0,365769.12,1065769.12,Marketing,True,duplicate;invalid_gst;amount_mismatch;vendor_anomaly,combo_all_four,126,True
+263,INV-2025-1150,ShadowCombo Vendor 5,27AADCP6789L,2024-09-30,2024-11-14,750000.0,135000.0,67500.0,67500.0,0.0,1100900.82,Marketing,True,duplicate;invalid_gst;amount_mismatch;vendor_anomaly,combo_all_four,150,True
+264,INV-2024-1148,ShadowCombo Vendor 6,33AADCS7890J,2024-07-12,2024-08-26,800000.0,144000.0,72000.0,72000.0,0.0,1248385.07,Food & Dining,True,duplicate;invalid_gst;amount_mismatch;vendor_anomaly,combo_all_four,148,True

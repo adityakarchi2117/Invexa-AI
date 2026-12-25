@@ -1,0 +1,1275 @@
+{
+  "metadata": {
+    "is_synthetic": true,
+    "dataset_size": 264,
+    "clean_count": 160,
+    "fraud_count": 104,
+    "weights": {
+      "duplicate": 0.2,
+      "gst": 0.2,
+      "amount": 0.25,
+      "vendor": 0.17,
+      "autoencoder": 0.18
+    },
+    "medium_threshold": 0.4,
+    "high_threshold": 0.7,
+    "best_f1_threshold": 0.35,
+    "duplicate_mode": "sentence_transformers:all-MiniLM-L6-v2",
+    "autoencoder_mode": "clean_baseline_trained",
+    "autoencoder_threshold_mse": 0.017528
+  },
+  "overall_medium": {
+    "tp": 65,
+    "fp": 4,
+    "fn": 39,
+    "tn": 156,
+    "precision": 0.942,
+    "recall": 0.625,
+    "f1": 0.7514,
+    "fpr": 0.025
+  },
+  "overall_high": {
+    "tp": 4,
+    "fp": 0,
+    "fn": 100,
+    "tn": 160,
+    "precision": 1.0,
+    "recall": 0.0385,
+    "f1": 0.0741,
+    "fpr": 0.0
+  },
+  "overall_best_f1": {
+    "threshold": 0.35,
+    "tp": 71,
+    "fp": 12,
+    "fn": 33,
+    "tn": 148,
+    "precision": 0.8554,
+    "recall": 0.6827,
+    "f1": 0.7594,
+    "fpr": 0.075
+  },
+  "per_type": {
+    "duplicate": {
+      "count": 32,
+      "matching_signal": "duplicate",
+      "signal_precision": 0.1328,
+      "signal_recall": 1.0,
+      "signal_f1": 0.2344,
+      "signal_tp": 32,
+      "signal_fp": 209,
+      "signal_fn": 0,
+      "system_recall_at_medium": 0.375,
+      "system_recall_at_high": 0.0938,
+      "system_recall_at_best_f1": 0.4062
+    },
+    "invalid_gst": {
+      "count": 38,
+      "matching_signal": "gst",
+      "signal_precision": 1.0,
+      "signal_recall": 1.0,
+      "signal_f1": 1.0,
+      "signal_tp": 38,
+      "signal_fp": 0,
+      "signal_fn": 0,
+      "system_recall_at_medium": 0.9211,
+      "system_recall_at_high": 0.1053,
+      "system_recall_at_best_f1": 0.9737
+    },
+    "amount_mismatch": {
+      "count": 38,
+      "matching_signal": "amount",
+      "signal_precision": 1.0,
+      "signal_recall": 0.9211,
+      "signal_f1": 0.9589,
+      "signal_tp": 35,
+      "signal_fp": 0,
+      "signal_fn": 3,
+      "system_recall_at_medium": 0.7895,
+      "system_recall_at_high": 0.1053,
+      "system_recall_at_best_f1": 0.8684
+    },
+    "vendor_anomaly": {
+      "count": 32,
+      "matching_signal": "vendor",
+      "signal_precision": 0.3582,
+      "signal_recall": 0.75,
+      "signal_f1": 0.4848,
+      "signal_tp": 24,
+      "signal_fp": 43,
+      "signal_fn": 8,
+      "system_recall_at_medium": 0.6562,
+      "system_recall_at_high": 0.0938,
+      "system_recall_at_best_f1": 0.6875
+    }
+  },
+  "autoencoder_vs_any_fraud": {
+    "tp": 55,
+    "fp": 8,
+    "fn": 49,
+    "tn": 152,
+    "precision": 0.873,
+    "recall": 0.5288,
+    "f1": 0.6587,
+    "fpr": 0.05
+  },
+  "threshold_sweep": [
+    {
+      "threshold": 0.05,
+      "tp": 104,
+      "fp": 160,
+      "fn": 0,
+      "tn": 0,
+      "precision": 0.3939,
+      "recall": 1.0,
+      "f1": 0.5652,
+      "fpr": 1.0
+    },
+    {
+      "threshold": 0.1,
+      "tp": 104,
+      "fp": 154,
+      "fn": 0,
+      "tn": 6,
+      "precision": 0.4031,
+      "recall": 1.0,
+      "f1": 0.5746,
+      "fpr": 0.9625
+    },
+    {
+      "threshold": 0.15,
+      "tp": 104,
+      "fp": 152,
+      "fn": 0,
+      "tn": 8,
+      "precision": 0.4062,
+      "recall": 1.0,
+      "f1": 0.5778,
+      "fpr": 0.95
+    },
+    {
+      "threshold": 0.2,
+      "tp": 104,
+      "fp": 150,
+      "fn": 0,
+      "tn": 10,
+      "precision": 0.4094,
+      "recall": 1.0,
+      "f1": 0.581,
+      "fpr": 0.9375
+    },
+    {
+      "threshold": 0.25,
+      "tp": 104,
+      "fp": 149,
+      "fn": 0,
+      "tn": 11,
+      "precision": 0.4111,
+      "recall": 1.0,
+      "f1": 0.5826,
+      "fpr": 0.9313
+    },
+    {
+      "threshold": 0.3,
+      "tp": 80,
+      "fp": 67,
+      "fn": 24,
+      "tn": 93,
+      "precision": 0.5442,
+      "recall": 0.7692,
+      "f1": 0.6375,
+      "fpr": 0.4188
+    },
+    {
+      "threshold": 0.35,
+      "tp": 71,
+      "fp": 12,
+      "fn": 33,
+      "tn": 148,
+      "precision": 0.8554,
+      "recall": 0.6827,
+      "f1": 0.7594,
+      "fpr": 0.075
+    },
+    {
+      "threshold": 0.4,
+      "tp": 65,
+      "fp": 4,
+      "fn": 39,
+      "tn": 156,
+      "precision": 0.942,
+      "recall": 0.625,
+      "f1": 0.7514,
+      "fpr": 0.025
+    },
+    {
+      "threshold": 0.45,
+      "tp": 51,
+      "fp": 1,
+      "fn": 53,
+      "tn": 159,
+      "precision": 0.9808,
+      "recall": 0.4904,
+      "f1": 0.6538,
+      "fpr": 0.0063
+    },
+    {
+      "threshold": 0.5,
+      "tp": 33,
+      "fp": 0,
+      "fn": 71,
+      "tn": 160,
+      "precision": 1.0,
+      "recall": 0.3173,
+      "f1": 0.4818,
+      "fpr": 0.0
+    },
+    {
+      "threshold": 0.55,
+      "tp": 24,
+      "fp": 0,
+      "fn": 80,
+      "tn": 160,
+      "precision": 1.0,
+      "recall": 0.2308,
+      "f1": 0.375,
+      "fpr": 0.0
+    },
+    {
+      "threshold": 0.6,
+      "tp": 16,
+      "fp": 0,
+      "fn": 88,
+      "tn": 160,
+      "precision": 1.0,
+      "recall": 0.1538,
+      "f1": 0.2667,
+      "fpr": 0.0
+    },
+    {
+      "threshold": 0.65,
+      "tp": 13,
+      "fp": 0,
+      "fn": 91,
+      "tn": 160,
+      "precision": 1.0,
+      "recall": 0.125,
+      "f1": 0.2222,
+      "fpr": 0.0
+    },
+    {
+      "threshold": 0.7,
+      "tp": 4,
+      "fp": 0,
+      "fn": 100,
+      "tn": 160,
+      "precision": 1.0,
+      "recall": 0.0385,
+      "f1": 0.0741,
+      "fpr": 0.0
+    },
+    {
+      "threshold": 0.75,
+      "tp": 2,
+      "fp": 0,
+      "fn": 102,
+      "tn": 160,
+      "precision": 1.0,
+      "recall": 0.0192,
+      "f1": 0.0377,
+      "fpr": 0.0
+    },
+    {
+      "threshold": 0.8,
+      "tp": 2,
+      "fp": 0,
+      "fn": 102,
+      "tn": 160,
+      "precision": 1.0,
+      "recall": 0.0192,
+      "f1": 0.0377,
+      "fpr": 0.0
+    },
+    {
+      "threshold": 0.85,
+      "tp": 0,
+      "fp": 0,
+      "fn": 104,
+      "tn": 160,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "fpr": 0.0
+    }
+  ],
+  "ablation_at_medium": [
+    {
+      "disabled_signal": "duplicate",
+      "weight": 0.2,
+      "tp": 16,
+      "fp": 0,
+      "fn": 88,
+      "tn": 160,
+      "precision": 1.0,
+      "recall": 0.1538,
+      "f1": 0.2667,
+      "fpr": 0.0,
+      "delta_f1": -0.4847,
+      "delta_recall": -0.4712
+    },
+    {
+      "disabled_signal": "gst",
+      "weight": 0.2,
+      "tp": 42,
+      "fp": 4,
+      "fn": 62,
+      "tn": 156,
+      "precision": 0.913,
+      "recall": 0.4038,
+      "f1": 0.56,
+      "fpr": 0.025,
+      "delta_f1": -0.1914,
+      "delta_recall": -0.2212
+    },
+    {
+      "disabled_signal": "amount",
+      "weight": 0.25,
+      "tp": 65,
+      "fp": 4,
+      "fn": 39,
+      "tn": 156,
+      "precision": 0.942,
+      "recall": 0.625,
+      "f1": 0.7514,
+      "fpr": 0.025,
+      "delta_f1": 0.0,
+      "delta_recall": 0.0
+    },
+    {
+      "disabled_signal": "vendor",
+      "weight": 0.17,
+      "tp": 36,
+      "fp": 0,
+      "fn": 68,
+      "tn": 160,
+      "precision": 1.0,
+      "recall": 0.3462,
+      "f1": 0.5143,
+      "fpr": 0.0,
+      "delta_f1": -0.2371,
+      "delta_recall": -0.2788
+    },
+    {
+      "disabled_signal": "autoencoder",
+      "weight": 0.18,
+      "tp": 42,
+      "fp": 0,
+      "fn": 62,
+      "tn": 160,
+      "precision": 1.0,
+      "recall": 0.4038,
+      "f1": 0.5753,
+      "fpr": 0.0,
+      "delta_f1": -0.1761,
+      "delta_recall": -0.2212
+    }
+  ],
+  "ablation_at_best_f1": [
+    {
+      "disabled_signal": "duplicate",
+      "weight": 0.2,
+      "tp": 25,
+      "fp": 0,
+      "fn": 79,
+      "tn": 160,
+      "precision": 1.0,
+      "recall": 0.2404,
+      "f1": 0.3876,
+      "fpr": 0.0,
+      "delta_f1": -0.3718,
+      "delta_recall": -0.4423
+    },
+    {
+      "disabled_signal": "gst",
+      "weight": 0.2,
+      "tp": 51,
+      "fp": 12,
+      "fn": 53,
+      "tn": 148,
+      "precision": 0.8095,
+      "recall": 0.4904,
+      "f1": 0.6108,
+      "fpr": 0.075,
+      "delta_f1": -0.1486,
+      "delta_recall": -0.1923
+    },
+    {
+      "disabled_signal": "amount",
+      "weight": 0.25,
+      "tp": 68,
+      "fp": 12,
+      "fn": 36,
+      "tn": 148,
+      "precision": 0.85,
+      "recall": 0.6538,
+      "f1": 0.7391,
+      "fpr": 0.075,
+      "delta_f1": -0.0203,
+      "delta_recall": -0.0289
+    },
+    {
+      "disabled_signal": "vendor",
+      "weight": 0.17,
+      "tp": 59,
+      "fp": 1,
+      "fn": 45,
+      "tn": 159,
+      "precision": 0.9833,
+      "recall": 0.5673,
+      "f1": 0.7195,
+      "fpr": 0.0063,
+      "delta_f1": -0.0399,
+      "delta_recall": -0.1154
+    },
+    {
+      "disabled_signal": "autoencoder",
+      "weight": 0.18,
+      "tp": 52,
+      "fp": 0,
+      "fn": 52,
+      "tn": 160,
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1": 0.6667,
+      "fpr": 0.0,
+      "delta_f1": -0.0927,
+      "delta_recall": -0.1827
+    }
+  ],
+  "subtype_summary": [
+    {
+      "subtype": "amount_cgst_sgst_skew",
+      "count": 3,
+      "avg_score": 0.406,
+      "any_flag": 3,
+      "caught_at_medium": 1,
+      "caught_at_best_f1": 3
+    },
+    {
+      "subtype": "amount_excessive_tax_rate",
+      "count": 3,
+      "avg_score": 0.532,
+      "any_flag": 3,
+      "caught_at_medium": 3,
+      "caught_at_best_f1": 3
+    },
+    {
+      "subtype": "amount_inflated_total",
+      "count": 4,
+      "avg_score": 0.573,
+      "any_flag": 4,
+      "caught_at_medium": 4,
+      "caught_at_best_f1": 4
+    },
+    {
+      "subtype": "amount_line_items_mismatch",
+      "count": 3,
+      "avg_score": 0.281,
+      "any_flag": 3,
+      "caught_at_medium": 0,
+      "caught_at_best_f1": 0
+    },
+    {
+      "subtype": "amount_negative_amount",
+      "count": 3,
+      "avg_score": 0.631,
+      "any_flag": 3,
+      "caught_at_medium": 3,
+      "caught_at_best_f1": 3
+    },
+    {
+      "subtype": "amount_tax_mismatch",
+      "count": 4,
+      "avg_score": 0.595,
+      "any_flag": 4,
+      "caught_at_medium": 4,
+      "caught_at_best_f1": 4
+    },
+    {
+      "subtype": "clean",
+      "count": 160,
+      "avg_score": 0.293,
+      "any_flag": 152,
+      "caught_at_medium": 4,
+      "caught_at_best_f1": 12
+    },
+    {
+      "subtype": "combo_all_four",
+      "count": 6,
+      "avg_score": 0.718,
+      "any_flag": 6,
+      "caught_at_medium": 6,
+      "caught_at_best_f1": 6
+    },
+    {
+      "subtype": "combo_amount_vendor",
+      "count": 6,
+      "avg_score": 0.468,
+      "any_flag": 6,
+      "caught_at_medium": 3,
+      "caught_at_best_f1": 4
+    },
+    {
+      "subtype": "combo_dup_gst",
+      "count": 6,
+      "avg_score": 0.467,
+      "any_flag": 6,
+      "caught_at_medium": 6,
+      "caught_at_best_f1": 6
+    },
+    {
+      "subtype": "combo_gst_amount",
+      "count": 6,
+      "avg_score": 0.703,
+      "any_flag": 6,
+      "caught_at_medium": 6,
+      "caught_at_best_f1": 6
+    },
+    {
+      "subtype": "exact_duplicate",
+      "count": 10,
+      "avg_score": 0.309,
+      "any_flag": 10,
+      "caught_at_medium": 0,
+      "caught_at_best_f1": 1
+    },
+    {
+      "subtype": "gst_bad_checksum",
+      "count": 4,
+      "avg_score": 0.387,
+      "any_flag": 4,
+      "caught_at_medium": 2,
+      "caught_at_best_f1": 3
+    },
+    {
+      "subtype": "gst_bad_pos14",
+      "count": 4,
+      "avg_score": 0.423,
+      "any_flag": 4,
+      "caught_at_medium": 3,
+      "caught_at_best_f1": 4
+    },
+    {
+      "subtype": "gst_invalid_state",
+      "count": 4,
+      "avg_score": 0.454,
+      "any_flag": 4,
+      "caught_at_medium": 4,
+      "caught_at_best_f1": 4
+    },
+    {
+      "subtype": "gst_malformed",
+      "count": 4,
+      "avg_score": 0.441,
+      "any_flag": 4,
+      "caught_at_medium": 4,
+      "caught_at_best_f1": 4
+    },
+    {
+      "subtype": "gst_wrong_length",
+      "count": 4,
+      "avg_score": 0.458,
+      "any_flag": 4,
+      "caught_at_medium": 4,
+      "caught_at_best_f1": 4
+    },
+    {
+      "subtype": "known_vendor_amount_spike",
+      "count": 10,
+      "avg_score": 0.46,
+      "any_flag": 10,
+      "caught_at_medium": 10,
+      "caught_at_best_f1": 10
+    },
+    {
+      "subtype": "near_duplicate",
+      "count": 10,
+      "avg_score": 0.293,
+      "any_flag": 10,
+      "caught_at_medium": 0,
+      "caught_at_best_f1": 0
+    },
+    {
+      "subtype": "unseen_high_value_vendor",
+      "count": 10,
+      "avg_score": 0.313,
+      "any_flag": 10,
+      "caught_at_medium": 2,
+      "caught_at_best_f1": 2
+    }
+  ],
+  "worst_fps": [
+    {
+      "id": 119,
+      "invoice_number": "INV-2024-1119",
+      "vendor_name": "UrbanCourier Logistics Ltd",
+      "is_fraud": false,
+      "fraud_types": [],
+      "fraud_subtype": "clean",
+      "fraud_score": 0.463,
+      "risk_level": "MEDIUM",
+      "flags": [
+        "DUPLICATE",
+        "AUTOENCODER_ANOMALY"
+      ],
+      "normalized_signals": {
+        "duplicate": 1.0,
+        "gst": 0.0,
+        "amount": 0.0,
+        "vendor": 0.488,
+        "autoencoder": 1.0
+      },
+      "raw_duplicate_score": 0.9954,
+      "signal_flags": {
+        "duplicate": true,
+        "gst": false,
+        "amount": false,
+        "vendor": false,
+        "autoencoder": true
+      },
+      "reason": "flags=DUPLICATE,AUTOENCODER_ANOMALY; autoencoder MSE > 95th pct (score=1.000); Matched invoice #35 with similarity 0.995"
+    },
+    {
+      "id": 16,
+      "invoice_number": "INV-2024-1016",
+      "vendor_name": "SpiceRoute Corporate Catering",
+      "is_fraud": false,
+      "fraud_types": [],
+      "fraud_subtype": "clean",
+      "fraud_score": 0.427,
+      "risk_level": "MEDIUM",
+      "flags": [
+        "DUPLICATE",
+        "AUTOENCODER_ANOMALY"
+      ],
+      "normalized_signals": {
+        "duplicate": 1.0,
+        "gst": 0.0,
+        "amount": 0.0,
+        "vendor": 0.466,
+        "autoencoder": 0.8195
+      },
+      "raw_duplicate_score": 0.9887,
+      "signal_flags": {
+        "duplicate": true,
+        "gst": false,
+        "amount": false,
+        "vendor": false,
+        "autoencoder": true
+      },
+      "reason": "flags=DUPLICATE,AUTOENCODER_ANOMALY; autoencoder MSE > 95th pct (score=0.820); Matched invoice #4 with similarity 0.989"
+    },
+    {
+      "id": 39,
+      "invoice_number": "INV-2024-1039",
+      "vendor_name": "Velocity Business Travels",
+      "is_fraud": false,
+      "fraud_types": [],
+      "fraud_subtype": "clean",
+      "fraud_score": 0.416,
+      "risk_level": "MEDIUM",
+      "flags": [
+        "DUPLICATE",
+        "SUSPICIOUS_VENDOR",
+        "AUTOENCODER_ANOMALY"
+      ],
+      "normalized_signals": {
+        "duplicate": 1.0,
+        "gst": 0.0,
+        "amount": 0.0,
+        "vendor": 0.501,
+        "autoencoder": 0.7244
+      },
+      "raw_duplicate_score": 0.9944,
+      "signal_flags": {
+        "duplicate": true,
+        "gst": false,
+        "amount": false,
+        "vendor": true,
+        "autoencoder": true
+      },
+      "reason": "flags=DUPLICATE,SUSPICIOUS_VENDOR,AUTOENCODER_ANOMALY; vendor IsolationForest FP (score=0.501); autoencoder MSE > 95th pct (score=0.724); Matched invoice #3 with similarity 0.994"
+    },
+    {
+      "id": 110,
+      "invoice_number": "INV-2024-1110",
+      "vendor_name": "Bharat Office Mart LLP",
+      "is_fraud": false,
+      "fraud_types": [],
+      "fraud_subtype": "clean",
+      "fraud_score": 0.403,
+      "risk_level": "MEDIUM",
+      "flags": [
+        "DUPLICATE",
+        "AUTOENCODER_ANOMALY"
+      ],
+      "normalized_signals": {
+        "duplicate": 1.0,
+        "gst": 0.0,
+        "amount": 0.0,
+        "vendor": 0.483,
+        "autoencoder": 0.6738
+      },
+      "raw_duplicate_score": 0.996,
+      "signal_flags": {
+        "duplicate": true,
+        "gst": false,
+        "amount": false,
+        "vendor": false,
+        "autoencoder": true
+      },
+      "reason": "flags=DUPLICATE,AUTOENCODER_ANOMALY; autoencoder MSE > 95th pct (score=0.674); Matched invoice #38 with similarity 0.996"
+    },
+    {
+      "id": 143,
+      "invoice_number": "INV-2024-1143",
+      "vendor_name": "UrbanCourier Logistics Ltd",
+      "is_fraud": false,
+      "fraud_types": [],
+      "fraud_subtype": "clean",
+      "fraud_score": 0.396,
+      "risk_level": "LOW",
+      "flags": [
+        "DUPLICATE",
+        "AUTOENCODER_ANOMALY"
+      ],
+      "normalized_signals": {
+        "duplicate": 1.0,
+        "gst": 0.0,
+        "amount": 0.0,
+        "vendor": 0.488,
+        "autoencoder": 0.6297
+      },
+      "raw_duplicate_score": 0.9969,
+      "signal_flags": {
+        "duplicate": true,
+        "gst": false,
+        "amount": false,
+        "vendor": false,
+        "autoencoder": true
+      },
+      "reason": "flags=DUPLICATE,AUTOENCODER_ANOMALY; autoencoder MSE > 95th pct (score=0.630); Matched invoice #23 with similarity 0.997"
+    },
+    {
+      "id": 134,
+      "invoice_number": "INV-2024-1134",
+      "vendor_name": "Bharat Office Mart LLP",
+      "is_fraud": false,
+      "fraud_types": [],
+      "fraud_subtype": "clean",
+      "fraud_score": 0.379,
+      "risk_level": "LOW",
+      "flags": [
+        "DUPLICATE",
+        "AUTOENCODER_ANOMALY"
+      ],
+      "normalized_signals": {
+        "duplicate": 1.0,
+        "gst": 0.0,
+        "amount": 0.0,
+        "vendor": 0.483,
+        "autoencoder": 0.5403
+      },
+      "raw_duplicate_score": 0.9969,
+      "signal_flags": {
+        "duplicate": true,
+        "gst": false,
+        "amount": false,
+        "vendor": false,
+        "autoencoder": true
+      },
+      "reason": "flags=DUPLICATE,AUTOENCODER_ANOMALY; autoencoder MSE > 95th pct (score=0.540); Matched invoice #122 with similarity 0.997"
+    },
+    {
+      "id": 135,
+      "invoice_number": "INV-2024-1135",
+      "vendor_name": "Velocity Business Travels",
+      "is_fraud": false,
+      "fraud_types": [],
+      "fraud_subtype": "clean",
+      "fraud_score": 0.371,
+      "risk_level": "LOW",
+      "flags": [
+        "DUPLICATE",
+        "SUSPICIOUS_VENDOR"
+      ],
+      "normalized_signals": {
+        "duplicate": 1.0,
+        "gst": 0.0,
+        "amount": 0.0,
+        "vendor": 0.501,
+        "autoencoder": 0.4787
+      },
+      "raw_duplicate_score": 0.9961,
+      "signal_flags": {
+        "duplicate": true,
+        "gst": false,
+        "amount": false,
+        "vendor": true,
+        "autoencoder": false
+      },
+      "reason": "flags=DUPLICATE,SUSPICIOUS_VENDOR; vendor IsolationForest FP (score=0.501); Matched invoice #111 with similarity 0.996"
+    },
+    {
+      "id": 136,
+      "invoice_number": "INV-2024-1136",
+      "vendor_name": "SpiceRoute Corporate Catering",
+      "is_fraud": false,
+      "fraud_types": [],
+      "fraud_subtype": "clean",
+      "fraud_score": 0.365,
+      "risk_level": "LOW",
+      "flags": [
+        "DUPLICATE"
+      ],
+      "normalized_signals": {
+        "duplicate": 1.0,
+        "gst": 0.0,
+        "amount": 0.0,
+        "vendor": 0.466,
+        "autoencoder": 0.4788
+      },
+      "raw_duplicate_score": 0.9972,
+      "signal_flags": {
+        "duplicate": true,
+        "gst": false,
+        "amount": false,
+        "vendor": false,
+        "autoencoder": false
+      },
+      "reason": "flags=DUPLICATE; Matched invoice #124 with similarity 0.997"
+    },
+    {
+      "id": 158,
+      "invoice_number": "INV-2025-1158",
+      "vendor_name": "Bharat Office Mart LLP",
+      "is_fraud": false,
+      "fraud_types": [],
+      "fraud_subtype": "clean",
+      "fraud_score": 0.361,
+      "risk_level": "LOW",
+      "flags": [
+        "DUPLICATE"
+      ],
+      "normalized_signals": {
+        "duplicate": 1.0,
+        "gst": 0.0,
+        "amount": 0.0,
+        "vendor": 0.483,
+        "autoencoder": 0.4399
+      },
+      "raw_duplicate_score": 0.9964,
+      "signal_flags": {
+        "duplicate": true,
+        "gst": false,
+        "amount": false,
+        "vendor": false,
+        "autoencoder": false
+      },
+      "reason": "flags=DUPLICATE; Matched invoice #38 with similarity 0.996"
+    },
+    {
+      "id": 86,
+      "invoice_number": "INV-2024-1086",
+      "vendor_name": "Bharat Office Mart LLP",
+      "is_fraud": false,
+      "fraud_types": [],
+      "fraud_subtype": "clean",
+      "fraud_score": 0.358,
+      "risk_level": "LOW",
+      "flags": [
+        "DUPLICATE"
+      ],
+      "normalized_signals": {
+        "duplicate": 1.0,
+        "gst": 0.0,
+        "amount": 0.0,
+        "vendor": 0.483,
+        "autoencoder": 0.4195
+      },
+      "raw_duplicate_score": 0.9905,
+      "signal_flags": {
+        "duplicate": true,
+        "gst": false,
+        "amount": false,
+        "vendor": false,
+        "autoencoder": false
+      },
+      "reason": "flags=DUPLICATE; Matched invoice #74 with similarity 0.990"
+    }
+  ],
+  "worst_fns": [
+    {
+      "id": 221,
+      "invoice_number": "INV-2025-1201",
+      "vendor_name": "Apex Shell Trading Co #1",
+      "is_fraud": true,
+      "fraud_types": [
+        "vendor_anomaly"
+      ],
+      "fraud_subtype": "unseen_high_value_vendor",
+      "fraud_score": 0.273,
+      "risk_level": "LOW",
+      "flags": [
+        "SUSPICIOUS_VENDOR",
+        "AUTOENCODER_ANOMALY"
+      ],
+      "normalized_signals": {
+        "duplicate": 0.0,
+        "gst": 0.0,
+        "amount": 0.0,
+        "vendor": 0.546,
+        "autoencoder": 1.0
+      },
+      "raw_duplicate_score": 0.8395,
+      "signal_flags": {
+        "duplicate": false,
+        "gst": false,
+        "amount": false,
+        "vendor": true,
+        "autoencoder": true
+      },
+      "reason": "flags=SUSPICIOUS_VENDOR,AUTOENCODER_ANOMALY; weighted score 0.273 < MEDIUM threshold 0.4"
+    },
+    {
+      "id": 222,
+      "invoice_number": "INV-2025-1202",
+      "vendor_name": "QuickSettle Holdings #2",
+      "is_fraud": true,
+      "fraud_types": [
+        "vendor_anomaly"
+      ],
+      "fraud_subtype": "unseen_high_value_vendor",
+      "fraud_score": 0.273,
+      "risk_level": "LOW",
+      "flags": [
+        "SUSPICIOUS_VENDOR",
+        "AUTOENCODER_ANOMALY"
+      ],
+      "normalized_signals": {
+        "duplicate": 0.0,
+        "gst": 0.0,
+        "amount": 0.0,
+        "vendor": 0.546,
+        "autoencoder": 1.0
+      },
+      "raw_duplicate_score": 0.836,
+      "signal_flags": {
+        "duplicate": false,
+        "gst": false,
+        "amount": false,
+        "vendor": true,
+        "autoencoder": true
+      },
+      "reason": "flags=SUSPICIOUS_VENDOR,AUTOENCODER_ANOMALY; weighted score 0.273 < MEDIUM threshold 0.4"
+    },
+    {
+      "id": 223,
+      "invoice_number": "INV-2025-1203",
+      "vendor_name": "Phantom Supply Network #3",
+      "is_fraud": true,
+      "fraud_types": [
+        "vendor_anomaly"
+      ],
+      "fraud_subtype": "unseen_high_value_vendor",
+      "fraud_score": 0.273,
+      "risk_level": "LOW",
+      "flags": [
+        "SUSPICIOUS_VENDOR",
+        "AUTOENCODER_ANOMALY"
+      ],
+      "normalized_signals": {
+        "duplicate": 0.0,
+        "gst": 0.0,
+        "amount": 0.0,
+        "vendor": 0.546,
+        "autoencoder": 1.0
+      },
+      "raw_duplicate_score": 0.8304,
+      "signal_flags": {
+        "duplicate": false,
+        "gst": false,
+        "amount": false,
+        "vendor": true,
+        "autoencoder": true
+      },
+      "reason": "flags=SUSPICIOUS_VENDOR,AUTOENCODER_ANOMALY; weighted score 0.273 < MEDIUM threshold 0.4"
+    },
+    {
+      "id": 224,
+      "invoice_number": "INV-2025-1204",
+      "vendor_name": "OmniBridge Ventures #4",
+      "is_fraud": true,
+      "fraud_types": [
+        "vendor_anomaly"
+      ],
+      "fraud_subtype": "unseen_high_value_vendor",
+      "fraud_score": 0.273,
+      "risk_level": "LOW",
+      "flags": [
+        "SUSPICIOUS_VENDOR",
+        "AUTOENCODER_ANOMALY"
+      ],
+      "normalized_signals": {
+        "duplicate": 0.0,
+        "gst": 0.0,
+        "amount": 0.0,
+        "vendor": 0.546,
+        "autoencoder": 1.0
+      },
+      "raw_duplicate_score": 0.8532,
+      "signal_flags": {
+        "duplicate": false,
+        "gst": false,
+        "amount": false,
+        "vendor": true,
+        "autoencoder": true
+      },
+      "reason": "flags=SUSPICIOUS_VENDOR,AUTOENCODER_ANOMALY; weighted score 0.273 < MEDIUM threshold 0.4"
+    },
+    {
+      "id": 225,
+      "invoice_number": "INV-2025-1205",
+      "vendor_name": "SilverLine Facade Corp #5",
+      "is_fraud": true,
+      "fraud_types": [
+        "vendor_anomaly"
+      ],
+      "fraud_subtype": "unseen_high_value_vendor",
+      "fraud_score": 0.273,
+      "risk_level": "LOW",
+      "flags": [
+        "SUSPICIOUS_VENDOR",
+        "AUTOENCODER_ANOMALY"
+      ],
+      "normalized_signals": {
+        "duplicate": 0.0,
+        "gst": 0.0,
+        "amount": 0.0,
+        "vendor": 0.546,
+        "autoencoder": 1.0
+      },
+      "raw_duplicate_score": 0.8238,
+      "signal_flags": {
+        "duplicate": false,
+        "gst": false,
+        "amount": false,
+        "vendor": true,
+        "autoencoder": true
+      },
+      "reason": "flags=SUSPICIOUS_VENDOR,AUTOENCODER_ANOMALY; weighted score 0.273 < MEDIUM threshold 0.4"
+    },
+    {
+      "id": 226,
+      "invoice_number": "INV-2025-1206",
+      "vendor_name": "ZeroTrace Logistics #6",
+      "is_fraud": true,
+      "fraud_types": [
+        "vendor_anomaly"
+      ],
+      "fraud_subtype": "unseen_high_value_vendor",
+      "fraud_score": 0.273,
+      "risk_level": "LOW",
+      "flags": [
+        "SUSPICIOUS_VENDOR",
+        "AUTOENCODER_ANOMALY"
+      ],
+      "normalized_signals": {
+        "duplicate": 0.0,
+        "gst": 0.0,
+        "amount": 0.0,
+        "vendor": 0.546,
+        "autoencoder": 1.0
+      },
+      "raw_duplicate_score": 0.894,
+      "signal_flags": {
+        "duplicate": false,
+        "gst": false,
+        "amount": false,
+        "vendor": true,
+        "autoencoder": true
+      },
+      "reason": "flags=SUSPICIOUS_VENDOR,AUTOENCODER_ANOMALY; weighted score 0.273 < MEDIUM threshold 0.4"
+    },
+    {
+      "id": 227,
+      "invoice_number": "INV-2025-1207",
+      "vendor_name": "RapidFund Advisory #7",
+      "is_fraud": true,
+      "fraud_types": [
+        "vendor_anomaly"
+      ],
+      "fraud_subtype": "unseen_high_value_vendor",
+      "fraud_score": 0.273,
+      "risk_level": "LOW",
+      "flags": [
+        "SUSPICIOUS_VENDOR",
+        "AUTOENCODER_ANOMALY"
+      ],
+      "normalized_signals": {
+        "duplicate": 0.0,
+        "gst": 0.0,
+        "amount": 0.0,
+        "vendor": 0.546,
+        "autoencoder": 1.0
+      },
+      "raw_duplicate_score": 0.8435,
+      "signal_flags": {
+        "duplicate": false,
+        "gst": false,
+        "amount": false,
+        "vendor": true,
+        "autoencoder": true
+      },
+      "reason": "flags=SUSPICIOUS_VENDOR,AUTOENCODER_ANOMALY; weighted score 0.273 < MEDIUM threshold 0.4"
+    },
+    {
+      "id": 228,
+      "invoice_number": "INV-2025-1208",
+      "vendor_name": "Vortex Global Exports #8",
+      "is_fraud": true,
+      "fraud_types": [
+        "vendor_anomaly"
+      ],
+      "fraud_subtype": "unseen_high_value_vendor",
+      "fraud_score": 0.273,
+      "risk_level": "LOW",
+      "flags": [
+        "SUSPICIOUS_VENDOR",
+        "AUTOENCODER_ANOMALY"
+      ],
+      "normalized_signals": {
+        "duplicate": 0.0,
+        "gst": 0.0,
+        "amount": 0.0,
+        "vendor": 0.546,
+        "autoencoder": 1.0
+      },
+      "raw_duplicate_score": 0.8051,
+      "signal_flags": {
+        "duplicate": false,
+        "gst": false,
+        "amount": false,
+        "vendor": true,
+        "autoencoder": true
+      },
+      "reason": "flags=SUSPICIOUS_VENDOR,AUTOENCODER_ANOMALY; weighted score 0.273 < MEDIUM threshold 0.4"
+    },
+    {
+      "id": 167,
+      "invoice_number": "INV-2024-1009",
+      "vendor_name": "DataStream Fiber Telecom",
+      "is_fraud": true,
+      "fraud_types": [
+        "duplicate"
+      ],
+      "fraud_subtype": "exact_duplicate",
+      "fraud_score": 0.275,
+      "risk_level": "LOW",
+      "flags": [
+        "DUPLICATE"
+      ],
+      "normalized_signals": {
+        "duplicate": 1.0,
+        "gst": 0.0,
+        "amount": 0.0,
+        "vendor": 0.426,
+        "autoencoder": 0.0155
+      },
+      "raw_duplicate_score": 1.0,
+      "signal_flags": {
+        "duplicate": true,
+        "gst": false,
+        "amount": false,
+        "vendor": false,
+        "autoencoder": false
+      },
+      "reason": "flags=DUPLICATE; weighted score 0.275 < MEDIUM threshold 0.4"
+    },
+    {
+      "id": 173,
+      "invoice_number": "INV-2024-1068R",
+      "vendor_name": "Evergreen Facility Care",
+      "is_fraud": true,
+      "fraud_types": [
+        "duplicate"
+      ],
+      "fraud_subtype": "near_duplicate",
+      "fraud_score": 0.279,
+      "risk_level": "LOW",
+      "flags": [
+        "DUPLICATE"
+      ],
+      "normalized_signals": {
+        "duplicate": 1.0,
+        "gst": 0.0,
+        "amount": 0.0,
+        "vendor": 0.43,
+        "autoencoder": 0.0336
+      },
+      "raw_duplicate_score": 0.9988,
+      "signal_flags": {
+        "duplicate": true,
+        "gst": false,
+        "amount": false,
+        "vendor": false,
+        "autoencoder": false
+      },
+      "reason": "flags=DUPLICATE; weighted score 0.279 < MEDIUM threshold 0.4"
+    }
+  ],
+  "pretrained_autoencoder": {
+    "overall_medium": {
+      "tp": 52,
+      "fp": 0,
+      "fn": 52,
+      "tn": 160,
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1": 0.6667,
+      "fpr": 0.0
+    },
+    "overall_high": {
+      "tp": 4,
+      "fp": 0,
+      "fn": 100,
+      "tn": 160,
+      "precision": 1.0,
+      "recall": 0.0385,
+      "f1": 0.0741,
+      "fpr": 0.0
+    },
+    "overall_best_f1": {
+      "threshold": 0.35,
+      "tp": 64,
+      "fp": 0,
+      "fn": 40,
+      "tn": 160,
+      "precision": 1.0,
+      "recall": 0.6154,
+      "f1": 0.7619,
+      "fpr": 0.0
+    },
+    "autoencoder_vs_any_fraud": {
+      "tp": 43,
+      "fp": 0,
+      "fn": 61,
+      "tn": 160,
+      "precision": 1.0,
+      "recall": 0.4135,
+      "f1": 0.585,
+      "fpr": 0.0
+    },
+    "autoencoder_threshold_mse": 0.060219
+  }
+}

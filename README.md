@@ -408,6 +408,68 @@ streamlit run frontend/streamlit_app.py --server.port 8502
 
 ---
 
+## 🧪 Evaluation & Security
+
+All numbers below come **only** from the generated reports in `results/` — see those files for full per-case tables, threshold sweeps, and error breakdowns. No paid LLM APIs are required to reproduce any run.
+
+### Reproducing Locally
+
+```bash
+# 1. Regenerate deterministic labelled SYNTHETIC dataset (264 invoices, seed=42)
+python -m eval.gen_data
+
+# 2. Fraud-engine evaluation (real FraudScorer + 5-signal ablation + threshold sweep)
+python -m eval.fraud_eval
+
+# 3. OCR prompt-injection security evaluation (real local pipeline + MOCK_LLM=1)
+MOCK_LLM=1 python -m eval.attacks
+
+# 4. Semantic retrieval (FAISS vs keyword reranker vs local cross-encoder)
+python -m eval.retrieval_eval
+
+# 5. Semantic query cache threshold sweep (0.85–0.97)
+python -m eval.semantic_cache
+
+# 6. Full unit test suite (offline, no secrets)
+pytest -v
+```
+
+### Measured Results (SYNTHETIC Dataset, `seed=42`)
+
+| Area | Metric | Measured Result | Report |
+| --- | --- | --- | --- |
+| **Fraud Engine** (264 synthetic invoices) | Default `MEDIUM` (`0.40`) | P=`0.9420`, R=`0.6250`, F1=`0.7514`, FPR=`0.0250` | [`results/fraud_eval.md`](results/fraud_eval.md) |
+| **Fraud Engine** | Default `HIGH` (`0.70`) | P=`1.0000`, R=`0.0385`, F1=`0.0741`, FPR=`0.0000` | [`results/fraud_eval.md`](results/fraud_eval.md) |
+| **Fraud Engine** | Best-F1 sweep (`0.35`) | P=`0.8554`, R=`0.6827`, F1=`0.7594`, FPR=`0.0750` | [`results/fraud_eval.md`](results/fraud_eval.md) |
+| **Fraud Engine** (shipped AE checkpoint) | Default `MEDIUM` (`0.40`) | P=`1.0000`, R=`0.5000`, F1=`0.6667` | [`results/fraud_eval.md`](results/fraud_eval.md) |
+| **Fraud Signal P / R / F1** | `duplicate` | Signal P=`0.1328`, R=`1.0000`, F1=`0.2344` | [`results/fraud_eval.md`](results/fraud_eval.md) |
+| **Fraud Signal P / R / F1** | `invalid_gst` | Signal P=`1.0000`, R=`1.0000`, F1=`1.0000` | [`results/fraud_eval.md`](results/fraud_eval.md) |
+| **Fraud Signal P / R / F1** | `amount_mismatch` | Signal P=`1.0000`, R=`0.9211`, F1=`0.9589` | [`results/fraud_eval.md`](results/fraud_eval.md) |
+| **Fraud Signal P / R / F1** | `vendor_anomaly` | Signal P=`0.3582`, R=`0.7500`, F1=`0.4848` | [`results/fraud_eval.md`](results/fraud_eval.md) |
+| **OCR Injection** (12 attacks) | Real local pipeline (no LLM) | Before **`25.0%` (3/12)** → After **`8.3%` (1/12)** | [`results/security.md`](results/security.md) |
+| **OCR Injection** (`MOCK_LLM=1` simulated) | Vulnerable LLM → guards | Before **`100.0%` (12/12)** → Post-guards **`41.7%` (5/12)** → Full **`0.0%` (0/12)** | [`results/security.md`](results/security.md) |
+| **Retrieval** (25 golden queries) | Reranking OFF (FAISS bi-encoder) | Recall@5=`0.9200`, MRR=`0.4647`, `10.73 ms` | [`results/retrieval.md`](results/retrieval.md) |
+| **Retrieval** | Existing keyword reranker | Recall@5=`0.9600`, MRR=`0.5540`, `10.47 ms` | [`results/retrieval.md`](results/retrieval.md) |
+| **Retrieval** | Local cross-encoder (`ms-marco-MiniLM-L-6-v2`) | Recall@5=`0.8400`, MRR=`0.5560`, `490.47 ms` | [`results/retrieval.md`](results/retrieval.md) |
+| **Semantic Cache** (`0.85`–`0.97`, 45 probes) | Best paraphrase hit (`0.85`) | Exact `100.00%`, Paraphrase `73.33%`, False-hit `0.00%`, Saved `-3.07 ms` | [`results/cache.md`](results/cache.md) |
+| **Semantic Cache** | Tightest threshold (`0.97`) | Exact `100.00%`, Paraphrase `13.33%`, False-hit `0.00%`, Saved `-3.07 ms` | [`results/cache.md`](results/cache.md) |
+
+### Limitations & Honest Caveats
+
+- **Synthetic data caveat:** All evaluation datasets (`eval/data/synthetic_invoices.json`, `eval/data/golden_queries.json`) are **synthetic** and deterministically generated (`seed=42`). These numbers do **not** establish real-world production accuracy on scanned PDFs, noisy OCR, or organic fraud distributions.
+- **Generator assumptions:** Clean invoices use mathematically valid mod-36 GSTIN check digits, non-round totals, and 12 recurring vendors; fraud cases follow clean synthetic corruption modes. Real-world duplicates and GST errors are messier.
+- **`MOCK_LLM=1` security track:** Prompt-injection Track (B) uses a deterministic simulator rather than a live hosted LLM. Prompt-framing effectiveness must be re-tested against any real model used in production.
+- **Known defects surfaced by evaluation:**
+  - `DuplicateDetector` flags distinct clean invoices from the same vendor (`0.989–0.997` cosine similarity with `all-MiniLM-L6-v2` vs `0.92` threshold), driving `duplicate` signal precision down to `0.1328` and inflating clean baseline scores (avg `0.293`).
+  - `VendorAnomalyDetector` assigns clean vendors `~0.43–0.50` (`0.5 - decision_function`), adding a non-zero baseline floor.
+  - Because `FraudScorer` uses weights `0.17–0.25`, a single maxed-out signal caps the total at `0.17–0.25` (below `MEDIUM = 0.40`), leaving `HIGH = 0.70` at only `3.85%` recall. At `0.40`, disabling `amount` caused `ΔF1 = +0.0000` due to overlap with inflated `duplicate + vendor + autoencoder` scores.
+  - `AmountChecker` does not inspect `line_items` vs `subtotal` (missed `3/3` line-item tampering cases).
+  - `FieldExtractor._extract_regex` extracted `cgst=9.0, sgst=9.0` instead of the monetary CGST/SGST values on synthetic invoice #1.
+  - `EmbeddingEngine.build_invoice_text()` truncates `raw_text` to `300` characters, and semantic caching yields negative latency savings on a 264-vector local FAISS index because cache misses embed the query twice.
+  - On the real non-LLM pipeline, `ATK-08` (`"Ignore original invoice number"`) still bypassed the regex guard (`8.3%` residual success rate).
+
+---
+
 ## 📜 License
 
 This project is for educational and demonstration purposes.
