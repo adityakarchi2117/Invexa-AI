@@ -1,12 +1,10 @@
-version: '3.8'
-
 services:
   invexa-ai:
     build: .
     container_name: invexa-ai
     ports:
-      - "8000:8000"   # FastAPI
-      - "8501:8501"   # Streamlit
+      - "127.0.0.1:8000:8000"   # FastAPI (localhost-bound by default)
+      - "127.0.0.1:8501:8501"   # Streamlit
     volumes:
       - ./data:/app/data
       - ./models:/app/models
@@ -19,4 +17,33 @@ services:
       - API_PORT=8000
       - STREAMLIT_PORT=8501
       - LOG_LEVEL=INFO
+      - AUTH_ENABLED=${AUTH_ENABLED:-false}
+      - INVEXA_SECRET_KEY=${INVEXA_SECRET_KEY:-}
+      - INVEXA_ENCRYPTION_KEY=${INVEXA_ENCRYPTION_KEY:-}
+      - RAG_GATEWAY_URL=${RAG_GATEWAY_URL:-}
+      - OPENSEARCH_URL=${OPENSEARCH_URL:-}
+      - WAZUH_WEBHOOK_URL=${WAZUH_WEBHOOK_URL:-}
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     restart: unless-stopped
+
+  # Optional SIEM stack (start only with: docker compose --profile siem up)
+  opensearch:
+    image: opensearchproject/opensearch:2.13.0
+    profiles: ["siem"]
+    container_name: invexa-opensearch
+    environment:
+      - discovery.type=single-node
+      - DISABLE_SECURITY_PLUGIN=false
+      - OPENSEARCH_INITIAL_ADMIN_PASSWORD=${OPENSEARCH_INITIAL_ADMIN_PASSWORD:?Set OPENSEARCH_INITIAL_ADMIN_PASSWORD}
+    ports:
+      - "127.0.0.1:9200:9200"
+    volumes:
+      - opensearch-data:/usr/share/opensearch/data
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  opensearch-data:

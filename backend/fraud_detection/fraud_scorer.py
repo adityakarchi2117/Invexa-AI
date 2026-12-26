@@ -45,12 +45,24 @@ class FraudScorer:
         amount_checker: Optional[AmountChecker] = None,
         vendor_detector: Optional[VendorAnomalyDetector] = None,
         autoencoder_detector: Optional[AutoencoderAnomalyDetector] = None,
+        weights: Optional[Dict[str, float]] = None,
+        medium_threshold: Optional[float] = None,
+        high_threshold: Optional[float] = None,
+        enable_severity_floor: bool = True,
     ):
         self.duplicate_detector = duplicate_detector or DuplicateDetector()
         self.gst_validator = gst_validator or GSTValidator()
         self.amount_checker = amount_checker or AmountChecker()
         self.vendor_detector = vendor_detector or VendorAnomalyDetector()
         self.autoencoder_detector = autoencoder_detector or AutoencoderAnomalyDetector()
+        self.weights = dict(weights) if weights is not None else dict(self.WEIGHTS)
+        self.medium_threshold = (
+            float(medium_threshold) if medium_threshold is not None else float(config.FRAUD_SCORE_MEDIUM_THRESHOLD)
+        )
+        self.high_threshold = (
+            float(high_threshold) if high_threshold is not None else float(config.FRAUD_SCORE_HIGH_THRESHOLD)
+        )
+        self.enable_severity_floor = enable_severity_floor
 
     def score_invoice(self, invoice_data: Dict[str, Any]) -> Dict[str, Any]:
         """
@@ -84,48 +96,123 @@ class FraudScorer:
         }
 
         # --- Weighted average ---
-        fraud_score = sum(
-            scores[k] * self.WEIGHTS[k] for k in self.WEIGHTS
-        )
+        contributions = {
+            k: round(scores[k] * self.weights[k], 4) for k in self.weights
+        }
+        weighted_score = sum(contributions.values())
+
+        # --- Optional document integrity check (SHA-256) & exact file hash duplicate check ---
+        integrity_mismatch = False
+        exact_file_duplicate = False
+        expected_hash = invoice_data.get("expected_sha256")
+        file_sha256 = invoice_data.get("file_sha256")
+        existing_file_hashes = invoice_data.get("existing_file_sha256") or set()
+        if file_sha256 and file_sha256 in existing_file_hashes:
+            exact_file_duplicate = True
+        raw_text = invoice_data.get("raw_text")
+        doc_sha256 = None
+        if isinstance(raw_text, str) and raw_text:
+            import hashlib
+            doc_sha256 = hashlib.sha256(raw_text.encode("utf-8")).hexdigest()
+            if expected_hash and expected_hash != doc_sha256:
+                integrity_mismatch = True
+
+        # --- Count distinct deterministic fraud signals for multi-signal HIGH calibration ---
+        payment_changed = bool(vendor_result.get("payment_details_changed"))
+        strong_signals = sum([
+            bool(dup_result["is_duplicate"] or exact_file_duplicate),
+            bool(not gst_result["is_valid"]),
+            bool(amt_result["has_mismatch"] and scores["amount"] >= 0.20),
+            bool(vendor_result["is_anomaly"] and scores["vendor"] >= 0.65),
+        ])
+
+        # --- High-confidence deterministic severity floor ---
+        # A single maxed weighted signal (0.17–0.25) previously stayed below MEDIUM (0.40),
+        # and 2+ concurrent fraud signals stayed below HIGH (0.70).
+        floor_applied = None
+        fraud_score = weighted_score
+        if self.enable_severity_floor:
+            if integrity_mismatch:
+                fraud_score = max(fraud_score, self.high_threshold)
+                floor_applied = "DOCUMENT_INTEGRITY_MISMATCH"
+            elif strong_signals >= 2:
+                fraud_score = max(fraud_score, self.high_threshold + 0.05)
+                floor_applied = "MULTI_SIGNAL_HIGH_FLOOR"
+            elif payment_changed:
+                fraud_score = max(fraud_score, self.high_threshold)
+                floor_applied = "PAYMENT_DETAILS_CHANGED_FLOOR"
+            elif dup_result["is_duplicate"] or exact_file_duplicate:
+                fraud_score = max(fraud_score, self.medium_threshold + 0.05)
+                floor_applied = "EXACT_FILE_DUPLICATE_FLOOR" if exact_file_duplicate else "DUPLICATE_FLOOR"
+            elif not gst_result["is_valid"]:
+                fraud_score = max(fraud_score, self.medium_threshold + 0.02)
+                floor_applied = "INVALID_GST_FLOOR"
+            elif amt_result["has_mismatch"] and scores["amount"] >= 0.20:
+                fraud_score = max(fraud_score, self.medium_threshold + 0.02)
+                floor_applied = "AMOUNT_MISMATCH_FLOOR"
+            elif vendor_result["is_anomaly"] and scores["vendor"] >= 0.65:
+                fraud_score = max(fraud_score, self.medium_threshold)
+                floor_applied = "VENDOR_ANOMALY_FLOOR"
+
         fraud_score = round(min(1.0, fraud_score), 3)
 
         # --- Determine risk level ---
-        if fraud_score >= config.FRAUD_SCORE_HIGH_THRESHOLD:
+        if fraud_score >= self.high_threshold:
             risk_level = "HIGH"
-        elif fraud_score >= config.FRAUD_SCORE_MEDIUM_THRESHOLD:
+            fraud_classification = "financial_fraud_high_risk"
+        elif fraud_score >= self.medium_threshold:
             risk_level = "MEDIUM"
+            fraud_classification = "financial_fraud_suspected"
         else:
             risk_level = "LOW"
+            fraud_classification = "clean"
 
         # --- Compile flags ---
         flags = []
-        if dup_result["is_duplicate"]:
+        if dup_result["is_duplicate"] or exact_file_duplicate:
             flags.append("DUPLICATE")
+        if exact_file_duplicate:
+            flags.append("EXACT_FILE_DUPLICATE")
         if not gst_result["is_valid"]:
             flags.append("INVALID_GST")
         if amt_result["has_mismatch"]:
             flags.append("AMOUNT_MISMATCH")
         if vendor_result["is_anomaly"]:
             flags.append("SUSPICIOUS_VENDOR")
+        if payment_changed:
+            flags.append("PAYMENT_DETAILS_CHANGED")
         if ae_result["is_anomaly"]:
             flags.append("AUTOENCODER_ANOMALY")
+        if integrity_mismatch:
+            flags.append("DOCUMENT_INTEGRITY_MISMATCH")
 
         # --- Build comprehensive result ---
         result = {
             # Overall
             "fraud_score": fraud_score,
+            "weighted_score": round(min(1.0, weighted_score), 3),
             "risk_level": risk_level,
+            "fraud_classification": fraud_classification,
             "flags": flags,
+            "explainability": {
+                "contributions": contributions,
+                "weights": dict(self.weights),
+                "severity_floor_applied": floor_applied,
+                "document_sha256": doc_sha256,
+                "file_sha256": file_sha256,
+                "exact_file_duplicate": exact_file_duplicate,
+                "integrity_mismatch": integrity_mismatch,
+            },
 
             # Individual scores (raw values for DB storage / display)
-            "duplicate_score": dup_score_raw,
+            "duplicate_score": max(dup_score_raw, 1.0 if exact_file_duplicate else 0.0),
             "gst_validity_score": scores["gst"],
             "amount_mismatch_score": scores["amount"],
             "vendor_anomaly_score": scores["vendor"],
             "autoencoder_score": scores["autoencoder"],
 
             # Boolean flags (for DB storage)
-            "is_duplicate": dup_result["is_duplicate"],
+            "is_duplicate": bool(dup_result["is_duplicate"] or exact_file_duplicate),
             "is_suspicious_vendor": vendor_result["is_anomaly"],
             "has_amount_mismatch": amt_result["has_mismatch"],
             "is_anomaly": (

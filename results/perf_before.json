@@ -1,0 +1,149 @@
+{
+  "label": "before",
+  "environment": {
+    "python": "3.11.9",
+    "platform": "Windows-10-10.0.26300-SP0",
+    "cpu_count": 12
+  },
+  "duplicate_detector_40_seq": {
+    "n": 39,
+    "mean_ms": 703.006,
+    "p50_ms": 143.188,
+    "p95_ms": 302.038,
+    "p99_ms": 13833.386,
+    "total_ms": 27417.233
+  },
+  "fraud_scorer_100": {
+    "n": 100,
+    "mean_ms": 68.51,
+    "p50_ms": 64.711,
+    "p95_ms": 89.357,
+    "p99_ms": 122.342,
+    "total_ms": 6851.001
+  },
+  "embedding_search": {
+    "cold": {
+      "n": 5,
+      "mean_ms": 36.087,
+      "p50_ms": 36.069,
+      "p95_ms": 38.919,
+      "p99_ms": 38.95,
+      "total_ms": 180.434
+    },
+    "warm": {
+      "n": 20,
+      "mean_ms": 26.113,
+      "p50_ms": 24.715,
+      "p95_ms": 34.106,
+      "p99_ms": 38.631,
+      "total_ms": 522.252
+    }
+  },
+  "security_store": {
+    "ingest_250_total_ms": 726.29,
+    "ingest_throughput_eps": 344.2,
+    "dashboard_summary": {
+      "n": 25,
+      "mean_ms": 18.771,
+      "p50_ms": 15.697,
+      "p95_ms": 22.897,
+      "p99_ms": 66.588,
+      "total_ms": 469.263
+    },
+    "query_events": {
+      "n": 25,
+      "mean_ms": 3.48,
+      "p50_ms": 3.226,
+      "p95_ms": 3.592,
+      "p99_ms": 7.318,
+      "total_ms": 86.995
+    }
+  },
+  "detection_rules_1000_events": {
+    "n": 10,
+    "mean_ms": 29.029,
+    "p50_ms": 29.044,
+    "p95_ms": 29.29,
+    "p99_ms": 29.364,
+    "total_ms": 290.288
+  },
+  "db_manager": {
+    "batch_insert_120_ms": 332.44,
+    "get_all_invoices_120": {
+      "n": 20,
+      "mean_ms": 10.375,
+      "p50_ms": 9.682,
+      "p95_ms": 10.577,
+      "p99_ms": 21.052,
+      "total_ms": 207.494
+    },
+    "get_summary_stats": {
+      "n": 20,
+      "mean_ms": 6.768,
+      "p50_ms": 6.246,
+      "p95_ms": 7.487,
+      "p99_ms": 13.583,
+      "total_ms": 135.355
+    }
+  },
+  "api_endpoints": {
+    "/api/health": {
+      "n": 15,
+      "mean_ms": 6.995,
+      "p50_ms": 6.412,
+      "p95_ms": 9.063,
+      "p99_ms": 9.287,
+      "total_ms": 104.921
+    },
+    "/api/invoices": {
+      "n": 15,
+      "mean_ms": 79.032,
+      "p50_ms": 77.738,
+      "p95_ms": 103.116,
+      "p99_ms": 107.547,
+      "total_ms": 1185.484
+    },
+    "/api/analytics": {
+      "n": 15,
+      "mean_ms": 77.075,
+      "p50_ms": 78.715,
+      "p95_ms": 89.206,
+      "p99_ms": 89.751,
+      "total_ms": 1156.128
+    },
+    "/api/security/dashboard": {
+      "n": 15,
+      "mean_ms": 75.786,
+      "p50_ms": 75.143,
+      "p95_ms": 87.12,
+      "p99_ms": 87.667,
+      "total_ms": 1136.788
+    },
+    "/api/security/siem/rules": {
+      "n": 15,
+      "mean_ms": 64.191,
+      "p50_ms": 69.311,
+      "p95_ms": 79.226,
+      "p99_ms": 80.973,
+      "total_ms": 962.871
+    },
+    "/api/security/graph/vendors": {
+      "n": 15,
+      "mean_ms": 51.417,
+      "p50_ms": 54.985,
+      "p95_ms": 63.597,
+      "p99_ms": 64.497,
+      "total_ms": 771.252
+    },
+    "/api/security/risk/entities": {
+      "n": 15,
+      "mean_ms": 18.23,
+      "p50_ms": 17.499,
+      "p95_ms": 22.124,
+      "p99_ms": 22.465,
+      "total_ms": 273.448
+    }
+  },
+  "peak_traced_memory_mb": 310.13,
+  "total_bench_seconds": 69.63
+}

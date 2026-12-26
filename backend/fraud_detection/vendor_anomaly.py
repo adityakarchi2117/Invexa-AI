@@ -27,6 +27,8 @@ class VendorAnomalyDetector:
     on derived billing features.
     """
 
+    MIN_VENDORS_FOR_IF = 10
+
     def __init__(self, contamination: float = None):
         self.contamination = contamination or config.ANOMALY_CONTAMINATION
         self.model = IsolationForest(
@@ -36,9 +38,36 @@ class VendorAnomalyDetector:
         )
         self.scaler = StandardScaler()
         self._is_fitted = False
+        self._if_ready = False
         self._vendor_features: Dict[str, np.ndarray] = {}
+        self._vendor_payment_profiles: Dict[str, Dict[str, set]] = {}
         self._feature_matrix: Optional[np.ndarray] = None
         self._vendor_names: List[str] = []
+        self._global_amount_mean: float = 0.0
+        self._global_amount_std: float = 1.0
+        self._min_train_decision: float = -0.15
+
+    @staticmethod
+    def _extract_payment_ids(invoice_data: Dict[str, Any]) -> Dict[str, str]:
+        """Extract normalized bank account, IFSC, and UPI identifiers."""
+        payment = invoice_data.get("payment")
+        if not isinstance(payment, dict):
+            extracted = invoice_data.get("extracted_json") or {}
+            payment = extracted.get("payment") if isinstance(extracted, dict) else None
+        if not isinstance(payment, dict):
+            return {}
+        out: Dict[str, str] = {}
+        for key, aliases in (
+            ("account_number", ("account_number", "bank_account", "account_no")),
+            ("ifsc", ("ifsc", "ifsc_code")),
+            ("upi_id", ("upi_id", "upi")),
+        ):
+            for alias in aliases:
+                val = payment.get(alias)
+                if val and str(val).strip():
+                    out[key] = str(val).strip().upper()
+                    break
+        return out
 
     def _build_vendor_features(
         self, invoices: List[Dict[str, Any]]
@@ -50,12 +79,17 @@ class VendorAnomalyDetector:
             [avg_amount, invoice_count, std_amount, max_amount, min_amount]
         """
         vendor_amounts = defaultdict(list)
+        payment_profiles: Dict[str, Dict[str, set]] = defaultdict(lambda: defaultdict(set))
         for inv in invoices:
             vendor = inv.get("vendor_name")
             amount = inv.get("total_amount")
             if vendor and amount is not None:
                 vendor_amounts[vendor].append(amount)
+            if vendor:
+                for p_key, p_val in self._extract_payment_ids(inv).items():
+                    payment_profiles[vendor][p_key].add(p_val)
 
+        self._vendor_payment_profiles = {v: dict(p) for v, p in payment_profiles.items()}
         features = {}
         for vendor, amounts in vendor_amounts.items():
             arr = np.array(amounts)
@@ -78,16 +112,25 @@ class VendorAnomalyDetector:
         """
         self._vendor_features = self._build_vendor_features(invoices)
 
-        if len(self._vendor_features) < 5:
-            logger.warning(
-                f"Only {len(self._vendor_features)} vendors — "
-                "Isolation Forest needs more data for reliable results."
+        # Always compute global amount statistics for deterministic spike checks
+        all_amounts = [
+            float(inv["total_amount"])
+            for inv in invoices
+            if inv.get("total_amount") is not None and float(inv["total_amount"]) > 0
+        ]
+        if all_amounts:
+            self._global_amount_mean = float(np.mean(all_amounts))
+            self._global_amount_std = max(float(np.std(all_amounts)), 1.0)
+
+        # Guard against noisy Isolation Forest training on tiny vendor sets
+        if len(self._vendor_features) < self.MIN_VENDORS_FOR_IF:
+            logger.info(
+                f"Vendor baseline has {len(self._vendor_features)} distinct vendor(s) "
+                f"(< {self.MIN_VENDORS_FOR_IF}) — using deterministic spike/payment checks."
             )
-            # Still fit, but results may not be meaningful
-            if len(self._vendor_features) < 2:
-                logger.warning("Too few vendors to fit model.")
-                self._is_fitted = False
-                return
+            self._is_fitted = False
+            self._if_ready = False
+            return
 
         self._vendor_names = list(self._vendor_features.keys())
         self._feature_matrix = np.array(
@@ -111,7 +154,11 @@ class VendorAnomalyDetector:
 
         # Fit Isolation Forest
         self.model.fit(self._feature_matrix_scaled)
+        train_scores = self.model.decision_function(self._feature_matrix_scaled)
+        self._min_train_decision = float(min(np.min(train_scores), -0.10))
+
         self._is_fitted = True
+        self._if_ready = True
         logger.info(
             f"Vendor anomaly model trained on {len(self._vendor_names)} vendors."
         )
@@ -119,15 +166,8 @@ class VendorAnomalyDetector:
     def check_vendor(self, invoice_data: Dict[str, Any]) -> Dict[str, Any]:
         """
         Check if the vendor in the given invoice is anomalous.
-        
-        Args:
-            invoice_data: Extracted invoice data.
-            
-        Returns:
-            Dict with:
-                - is_anomaly (bool)
-                - anomaly_score (float, 0–1)
-                - details (str)
+        Runs deterministic payment-detail change and spike checks even before
+        enough distinct vendors exist for Isolation Forest.
         """
         vendor = invoice_data.get("vendor_name")
         amount = invoice_data.get("total_amount")
@@ -136,36 +176,64 @@ class VendorAnomalyDetector:
             return {
                 "is_anomaly": False,
                 "anomaly_score": 0.0,
+                "payment_details_changed": False,
                 "details": "Insufficient data for vendor anomaly check.",
             }
 
-        if not self._is_fitted:
-            return {
-                "is_anomaly": False,
-                "anomaly_score": 0.0,
-                "details": "Model not trained — skipping vendor anomaly check.",
-            }
+        reasons = []
+        anomaly_score = 0.0
+        prediction = 1
+        raw_score = 0.0
+        payment_changed = False
 
-        # If vendor exists, use their historical features; otherwise use just this invoice
-        if vendor in self._vendor_features:
+        # --- Deterministic Check A: Bank / IFSC / UPI changed for known vendor ---
+        hist_pay = self._vendor_payment_profiles.get(vendor, {})
+        cur_pay = self._extract_payment_ids(invoice_data)
+        for p_key, p_val in cur_pay.items():
+            known_vals = hist_pay.get(p_key)
+            if known_vals and p_val not in known_vals:
+                payment_changed = True
+                anomaly_score = max(anomaly_score, 0.75)
+                reasons.append(
+                    f"payment {p_key} changed to '{p_val}' (historical: {sorted(known_vals)})"
+                )
+
+        # --- Deterministic Check B: Vendor spike & unseen extreme amount ---
+        is_known = vendor in self._vendor_features
+        if is_known:
             features = self._vendor_features[vendor].copy()
+            v_mean, _v_cnt, v_std, v_max, _v_min = features
+            if v_max > 0 and amount > max(v_max * 2.5, v_mean + max(v_std, 1.0) * 4.0):
+                spike_ratio = amount / max(v_mean, 1.0)
+                anomaly_score = max(anomaly_score, min(1.0, max(0.65, spike_ratio / 8.0)))
+                reasons.append(f"invoice amount {amount:,.2f} is {spike_ratio:.1f}x vendor mean ({v_mean:,.2f})")
         else:
-            # New vendor — treat this single invoice as their profile
             features = np.array([amount, 1, 0, amount, amount])
+            if self._vendor_features and self._global_amount_std > 0:
+                z = (amount - self._global_amount_mean) / self._global_amount_std
+                if z >= 3.5:
+                    anomaly_score = max(anomaly_score, min(1.0, max(0.65, z / 8.0)))
+                    reasons.append(f"new vendor with extreme amount z={z:.1f} ({amount:,.2f})")
 
-        features_scaled = self.scaler.transform(features.reshape(1, -1))
+        # --- Isolation Forest (only when baseline has >= MIN_VENDORS_FOR_IF vendors) ---
+        if self._is_fitted and self._if_ready:
+            if hasattr(self.scaler, "mean_") and hasattr(self.scaler, "scale_"):
+                safe_scale = np.where(self.scaler.scale_ > 1e-8, self.scaler.scale_, 1.0)
+                features_scaled = ((features - self.scaler.mean_) / safe_scale).reshape(1, -1)
+            else:
+                features_scaled = self.scaler.transform(features.reshape(1, -1))
 
-        # Predict: -1 = anomaly, 1 = normal
-        prediction = self.model.predict(features_scaled)[0]
-        raw_score = self.model.decision_function(features_scaled)[0]
+            # Single IsolationForest pass (predict == -1 iff decision_function < 0)
+            raw_score = float(self.model.decision_function(features_scaled)[0])
+            prediction = -1 if raw_score < 0.0 else 1
+            if_score = 0.0 if raw_score >= 0.0 else min(1.0, (-raw_score) / max(abs(self._min_train_decision), 0.10))
+            anomaly_score = max(anomaly_score, if_score)
 
-        # Convert decision function to 0–1 anomaly score
-        # Decision function: negative = more anomalous
-        anomaly_score = max(0.0, min(1.0, 0.5 - raw_score))
-
-        is_anomaly = prediction == -1
+        is_anomaly = (prediction == -1 and anomaly_score >= 0.35) or bool(reasons)
+        if is_anomaly and prediction == -1 and not reasons:
+            reasons.append(f"IsolationForest outlier (raw={raw_score:.3f})")
         detail = (
-            f"Vendor '{vendor}' flagged as anomalous (score: {anomaly_score:.3f})"
+            f"Vendor '{vendor}' flagged as anomalous (score: {anomaly_score:.3f}): {'; '.join(reasons)}"
             if is_anomaly
             else f"Vendor '{vendor}' appears normal (score: {anomaly_score:.3f})"
         )
@@ -175,7 +243,9 @@ class VendorAnomalyDetector:
 
         return {
             "is_anomaly": is_anomaly,
-            "anomaly_score": round(anomaly_score, 3),
+            "anomaly_score": round(float(anomaly_score), 3),
+            "payment_details_changed": payment_changed,
+            "if_enabled": bool(self._is_fitted and self._if_ready),
             "details": detail,
         }
 

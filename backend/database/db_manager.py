@@ -7,7 +7,7 @@ session context to avoid DetachedInstanceError.
 """
 
 from typing import Optional, List, Dict, Any
-from sqlalchemy import create_engine, func
+from sqlalchemy import case, create_engine, event as sa_event, func
 from sqlalchemy.orm import sessionmaker, Session, joinedload
 from loguru import logger
 
@@ -27,12 +27,24 @@ class DatabaseManager:
 
     def __init__(self, database_url: Optional[str] = None):
         self.database_url = database_url or config.DATABASE_URL
+        is_sqlite = "sqlite" in self.database_url
         self.engine = create_engine(
             self.database_url,
             echo=False,
+            pool_pre_ping=True,
             connect_args={"check_same_thread": False, "timeout": 30}
-            if "sqlite" in self.database_url else {},
+            if is_sqlite else {},
         )
+        if is_sqlite:
+            @sa_event.listens_for(self.engine, "connect")
+            def _set_sqlite_pragmas(dbapi_conn, _conn_record):
+                cur = dbapi_conn.cursor()
+                cur.execute("PRAGMA journal_mode=WAL;")
+                cur.execute("PRAGMA synchronous=NORMAL;")
+                cur.execute("PRAGMA busy_timeout=5000;")
+                cur.execute("PRAGMA cache_size=-32000;")
+                cur.execute("PRAGMA temp_store=MEMORY;")
+                cur.close()
         self.SessionLocal = sessionmaker(
             bind=self.engine, autocommit=False, autoflush=False
         )
@@ -294,31 +306,27 @@ class DatabaseManager:
             ]
 
     def get_summary_stats(self) -> Dict[str, Any]:
-        """High-level summary statistics for the dashboard."""
+        """High-level summary statistics using 2 consolidated SQL queries (was 7)."""
         with self.get_session() as session:
-            total_invoices = session.query(func.count(Invoice.id)).scalar() or 0
-            total_amount = session.query(func.sum(Invoice.total_amount)).scalar() or 0
-            avg_amount = session.query(func.avg(Invoice.total_amount)).scalar() or 0
-            avg_confidence = session.query(func.avg(Invoice.ocr_confidence)).scalar() or 0
-            avg_processing = session.query(func.avg(Invoice.processing_time_ms)).scalar() or 0
-            flagged_count = (
-                session.query(func.count(FraudResult.id))
-                .filter(FraudResult.fraud_score >= config.FRAUD_SCORE_MEDIUM_THRESHOLD)
-                .scalar() or 0
-            )
-            high_risk_count = (
-                session.query(func.count(FraudResult.id))
-                .filter(FraudResult.fraud_score >= config.FRAUD_SCORE_HIGH_THRESHOLD)
-                .scalar() or 0
-            )
+            inv_row = session.query(
+                func.count(Invoice.id),
+                func.sum(Invoice.total_amount),
+                func.avg(Invoice.total_amount),
+                func.avg(Invoice.ocr_confidence),
+                func.avg(Invoice.processing_time_ms),
+            ).one()
+            fr_row = session.query(
+                func.sum(case((FraudResult.fraud_score >= config.FRAUD_SCORE_MEDIUM_THRESHOLD, 1), else_=0)),
+                func.sum(case((FraudResult.fraud_score >= config.FRAUD_SCORE_HIGH_THRESHOLD, 1), else_=0)),
+            ).one()
             return {
-                "total_invoices": total_invoices,
-                "total_amount": round(float(total_amount), 2),
-                "average_amount": round(float(avg_amount), 2),
-                "avg_ocr_confidence": round(float(avg_confidence), 3),
-                "avg_processing_time_ms": round(float(avg_processing), 0),
-                "flagged_count": flagged_count,
-                "high_risk_count": high_risk_count,
+                "total_invoices": int(inv_row[0] or 0),
+                "total_amount": round(float(inv_row[1] or 0), 2),
+                "average_amount": round(float(inv_row[2] or 0), 2),
+                "avg_ocr_confidence": round(float(inv_row[3] or 0), 3),
+                "avg_processing_time_ms": round(float(inv_row[4] or 0), 0),
+                "flagged_count": int(fr_row[0] or 0),
+                "high_risk_count": int(fr_row[1] or 0),
             }
 
     def get_performance_metrics(self) -> Dict[str, Any]:

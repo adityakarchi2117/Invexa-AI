@@ -303,21 +303,34 @@ st.markdown("""
 # Helper Functions
 # ============================
 
+def _get_auth_headers() -> dict:
+    """Attach optional Bearer token or X-API-Key header when authenticated."""
+    headers = {}
+    token = st.session_state.get("invexa_auth_token", "").strip()
+    api_key = st.session_state.get("invexa_api_key", "").strip()
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    elif api_key:
+        headers["X-API-Key"] = api_key
+    return headers
+
+
 def api_call(endpoint: str, method: str = "GET", **kwargs):
     """Make an API call to the FastAPI backend."""
     url = f"{API_BASE}{endpoint}"
+    headers = {**_get_auth_headers(), **(kwargs.get("headers") or {})}
     try:
         if method == "GET":
-            resp = HTTP.get(url, params=kwargs.get("params"), timeout=60)
+            resp = HTTP.get(url, params=kwargs.get("params"), headers=headers, timeout=60)
         elif method == "POST":
             if "files" in kwargs:
-                resp = HTTP.post(url, files=kwargs["files"], timeout=120)
+                resp = HTTP.post(url, files=kwargs["files"], headers=headers, timeout=120)
             else:
-                resp = HTTP.post(url, json=kwargs.get("json"), timeout=60)
+                resp = HTTP.post(url, json=kwargs.get("json"), headers=headers, timeout=60)
         elif method == "PATCH":
-            resp = HTTP.patch(url, json=kwargs.get("json"), timeout=60)
+            resp = HTTP.patch(url, json=kwargs.get("json"), headers=headers, timeout=60)
         elif method == "DELETE":
-            resp = HTTP.delete(url, timeout=30)
+            resp = HTTP.delete(url, headers=headers, timeout=30)
         else:
             return None
         resp.raise_for_status()
@@ -337,7 +350,7 @@ def api_download(endpoint: str) -> bytes:
     """Download file from API."""
     url = f"{API_BASE}{endpoint}"
     try:
-        resp = HTTP.get(url, timeout=60)
+        resp = HTTP.get(url, headers=_get_auth_headers(), timeout=60)
         resp.raise_for_status()
         return resp.content
     except Exception as e:
@@ -378,11 +391,22 @@ def confidence_bar(value: float, label: str = "") -> str:
     """
 
 
+def _auth_cache_scope() -> str:
+    """Hash active credential so st.cache_data never leaks responses across users/tenants."""
+    import hashlib
+    raw = st.session_state.get("invexa_auth_token", "") or st.session_state.get("invexa_api_key", "")
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:12] if raw else "anon"
+
+
 @st.cache_data(ttl=20)
-def cached_api_get(endpoint: str, params: tuple = ()):
-    """Cache read-only API GET responses to reduce UI latency."""
+def _cached_api_get_scoped(endpoint: str, params: tuple, auth_scope: str):
     payload = dict(params) if params else None
     return api_call(endpoint, params=payload)
+
+
+def cached_api_get(endpoint: str, params: tuple = ()):
+    """Cache read-only API GET responses scoped strictly to the current user/credential."""
+    return _cached_api_get_scoped(endpoint, params, _auth_cache_scope())
 
 
 # ============================
@@ -490,6 +514,7 @@ page = st.radio(
         "✅ Review Queue",
         "💬 AI Chat",
         "📈 System Metrics",
+        "🔐 Security Ops",
     ],
     horizontal=True,
     label_visibility="collapsed",
@@ -1065,8 +1090,60 @@ elif page == "🛡️ Fraud Detection":
                     </div>
                 </div>
                 """, unsafe_allow_html=True)
+
+                inv_db_id = inv.get("id")
+                if inv_db_id is not None:
+                    cur_gt = ((inv.get("extracted_json") or {}).get("ground_truth") or {}).get("is_fraud")
+                    lbl_text = (
+                        "🚨 Labelled: Fraud" if cur_gt is True
+                        else ("✅ Labelled: Clean" if cur_gt is False else "Unlabelled")
+                    )
+                    bc1, bc2, bc3 = st.columns([2, 1, 1])
+                    with bc1:
+                        st.caption(f"Ground truth label: **{lbl_text}**")
+                    with bc2:
+                        if st.button("✅ Mark Clean", key=f"lbl_clean_{inv_db_id}", use_container_width=True):
+                            res = api_call(f"/api/invoices/{inv_db_id}/label", method="PATCH", json={"is_fraud": False})
+                            if res:
+                                st.cache_data.clear()
+                                st.success(f"Invoice #{inv_db_id} marked Clean.")
+                                st.rerun()
+                    with bc3:
+                        if st.button("🚨 Mark Fraud", key=f"lbl_fraud_{inv_db_id}", use_container_width=True):
+                            res = api_call(f"/api/invoices/{inv_db_id}/label", method="PATCH", json={"is_fraud": True})
+                            if res:
+                                st.cache_data.clear()
+                                st.warning(f"Invoice #{inv_db_id} marked Fraud.")
+                                st.rerun()
         else:
             st.success("✅ No flagged invoices! All invoices appear clean.")
+
+        # Quick labeler for ANY invoice (including unflagged ones so live Precision/Recall/F1 work)
+        inv_resp = cached_api_get("/api/invoices")
+        all_invoices = (inv_resp or {}).get("invoices", [])
+        if all_invoices:
+            with st.expander("🏷️ Label Any Invoice for Live Fraud Evaluation"):
+                st.caption("Adding Clean/Fraud labels switches **System Metrics → Fraud Evaluation** from synthetic benchmarks to your real data.")
+                options = {
+                    f"ID {inv['id']} — {inv.get('invoice_number') or 'N/A'} | {inv.get('vendor_name') or 'Unknown'} | {format_currency(inv.get('total_amount'))}": inv["id"]
+                    for inv in all_invoices
+                }
+                chosen = st.selectbox("Select Invoice", list(options.keys()), key="label_any_select")
+                chosen_id = options[chosen]
+                note_val = st.text_input("Optional note", key="label_any_note")
+                lc1, lc2 = st.columns(2)
+                with lc1:
+                    if st.button("✅ Save as Clean", key="label_any_clean", use_container_width=True):
+                        if api_call(f"/api/invoices/{chosen_id}/label", method="PATCH", json={"is_fraud": False, "notes": note_val}):
+                            st.cache_data.clear()
+                            st.success(f"Invoice ID {chosen_id} labelled Clean.")
+                            st.rerun()
+                with lc2:
+                    if st.button("🚨 Save as Fraud", key="label_any_fraud", use_container_width=True):
+                        if api_call(f"/api/invoices/{chosen_id}/label", method="PATCH", json={"is_fraud": True, "notes": note_val}):
+                            st.cache_data.clear()
+                            st.warning(f"Invoice ID {chosen_id} labelled Fraud.")
+                            st.rerun()
     else:
         st.info("No data available. Upload invoices to see fraud analysis.")
 
@@ -1590,18 +1667,59 @@ elif page == "📈 System Metrics":
                 st.metric("Flag Rate", f"{fraud_stats.get('flag_rate', 0):.1f}%")
 
         st.markdown("#### 📏 Fraud Evaluation (Labelled Data)")
-        ec1, ec2, ec3, ec4 = st.columns(4)
-        with ec1:
-            st.metric("Labelled Samples", fraud_eval.get("labelled_samples", 0))
-        with ec2:
-            p = fraud_eval.get("precision")
-            st.metric("Precision", f"{p * 100:.1f}%" if p is not None else "N/A")
-        with ec3:
-            r = fraud_eval.get("recall")
-            st.metric("Recall", f"{r * 100:.1f}%" if r is not None else "N/A")
-        with ec4:
-            f1 = fraud_eval.get("f1")
-            st.metric("F1 Score", f"{f1 * 100:.1f}%" if f1 is not None else "N/A")
+        benchmark_fraud = (evaluation or {}).get("benchmark_fraud") or {}
+        live_labelled = fraud_eval.get("labelled_samples", 0)
+        if live_labelled > 0:
+            ec1, ec2, ec3, ec4 = st.columns(4)
+            with ec1:
+                st.metric("Labelled Samples", live_labelled)
+            with ec2:
+                p = fraud_eval.get("precision")
+                st.metric("Precision", f"{p * 100:.1f}%" if p is not None else "N/A")
+            with ec3:
+                r = fraud_eval.get("recall")
+                st.metric("Recall", f"{r * 100:.1f}%" if r is not None else "N/A")
+            with ec4:
+                f1 = fraud_eval.get("f1")
+                st.metric("F1 Score", f"{f1 * 100:.1f}%" if f1 is not None else "N/A")
+        elif benchmark_fraud:
+            st.caption(
+                f"No live uploaded invoices carry `ground_truth.is_fraud` labels yet — "
+                f"showing measured **SYNTHETIC** benchmark results from `{benchmark_fraud.get('source_file', 'results/fraud_eval.json')}` "
+                f"(MEDIUM threshold {benchmark_fraud.get('threshold', 0.4)})."
+            )
+            ec1, ec2, ec3, ec4 = st.columns(4)
+            with ec1:
+                st.metric("Labelled Samples (Synthetic)", benchmark_fraud.get("dataset_size", 0))
+            with ec2:
+                p = benchmark_fraud.get("precision")
+                st.metric("Precision", f"{p * 100:.1f}%" if p is not None else "N/A")
+            with ec3:
+                r = benchmark_fraud.get("recall")
+                st.metric("Recall", f"{r * 100:.1f}%" if r is not None else "N/A")
+            with ec4:
+                f1 = benchmark_fraud.get("f1")
+                st.metric("F1 Score", f"{f1 * 100:.1f}%" if f1 is not None else "N/A")
+            extra_parts = []
+            if benchmark_fraud.get("pr_auc") is not None:
+                extra_parts.append(f"PR-AUC: {benchmark_fraud['pr_auc'] * 100:.1f}%")
+            if benchmark_fraud.get("roc_auc") is not None:
+                extra_parts.append(f"ROC-AUC: {benchmark_fraud['roc_auc'] * 100:.1f}%")
+            if benchmark_fraud.get("fpr") is not None:
+                extra_parts.append(f"FPR: {benchmark_fraud['fpr'] * 100:.2f}%")
+            if extra_parts:
+                st.caption(" · ".join(extra_parts))
+        else:
+            ec1, ec2, ec3, ec4 = st.columns(4)
+            with ec1:
+                st.metric("Labelled Samples", 0)
+            with ec2:
+                st.metric("Precision", "N/A")
+            with ec3:
+                st.metric("Recall", "N/A")
+            with ec4:
+                st.metric("F1 Score", "N/A")
+            st.caption("No labelled invoices in DB and no `results/fraud_eval.json` benchmark file found.")
 
         # Confidence breakdown
         st.markdown("### 🎯 Overall Confidence Summary")
@@ -1637,3 +1755,7 @@ elif page == "📈 System Metrics":
 
     else:
         st.info("No metrics available. Process some invoices first to see performance data.")
+
+elif page == "🔐 Security Ops":
+    from frontend.soc_dashboard import render_soc_dashboard
+    render_soc_dashboard(api_call)

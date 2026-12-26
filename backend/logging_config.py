@@ -24,17 +24,21 @@ import config
 
 # Patterns that look like API keys, passwords, tokens
 _SECRET_PATTERNS = [
-    re.compile(r"(gsk_)[A-Za-z0-9]{20,}", re.ASCII),          # Groq keys
-    re.compile(r"(sk-)[A-Za-z0-9]{20,}", re.ASCII),            # OpenAI keys
-    re.compile(r"(AIza)[A-Za-z0-9_-]{30,}", re.ASCII),         # Google API keys
-    re.compile(r"(?i)(password|passwd|secret|token)[\s=:]+\S+"),
+    re.compile(r"(gsk_)[A-Za-z0-9]{16,}", re.ASCII),          # Groq keys
+    re.compile(r"(sk-)[A-Za-z0-9]{16,}", re.ASCII),            # OpenAI keys
+    re.compile(r"(AIza)[A-Za-z0-9_-]{24,}", re.ASCII),         # Google API keys
+    re.compile(r"(?i)(bearer\s+)[A-Za-z0-9._\-]{12,}"),        # Bearer tokens
+    re.compile(r"(?i)(password|passwd|secret|token|api[_\-]?key)([\s=:]+)\S+"),
 ]
 
 
 def _redact(message: str) -> str:
     """Replace anything that looks like a secret with ***REDACTED***."""
     for pattern in _SECRET_PATTERNS:
-        message = pattern.sub(r"\1***REDACTED***", message)
+        if pattern.groups >= 2:
+            message = pattern.sub(r"\1\2***REDACTED***", message)
+        else:
+            message = pattern.sub(r"\1***REDACTED***", message)
     return message
 
 
@@ -83,25 +87,31 @@ def _domain_filter(domain: str):
 # Setup
 # ============================================
 
+def _redact_record(record) -> None:
+    """Loguru patcher that redacts secrets before writing to any sink."""
+    record["message"] = _redact(str(record["message"]))
+
+
 def setup_logging(level: str | None = None) -> None:
     """
     Configure Loguru with:
+    - global patcher redacting secrets before any sink writes
     - stderr console sink (all domains, coloured)
-    - per-domain file sinks with rotation
+    - per-domain rotating file sinks (UTF-8, managed handles)
     - main app.log catching everything
-    - secret redaction on all file sinks
     - diagnose=False (no leaking of locals in tracebacks)
     """
     level = (level or config.LOG_LEVEL).upper()
     logs_dir = Path(config.LOGS_DIR)
     logs_dir.mkdir(parents=True, exist_ok=True)
 
-    # Remove Loguru's default stderr handler
+    # Remove Loguru's default stderr handler and install secret-redacting patcher
     logger.remove()
+    logger.configure(patcher=_redact_record)
 
-    # Console sink — human-readable, coloured, redacted
+    # Console sink — human-readable, coloured, redacted via patcher
     logger.add(
-        RedactingSink(sys.stderr),
+        sys.stderr,
         level=level,
         format=(
             "<green>{time:YYYY-MM-DD HH:mm:ss}</green> | "
@@ -113,22 +123,24 @@ def setup_logging(level: str | None = None) -> None:
         diagnose=False,
     )
 
-    # Main catch-all file sink
+    # Main catch-all rotating file sink (path string allows rotation/retention)
     logger.add(
-        RedactingSink(open(logs_dir / "app.log", "a", encoding="utf-8")),
+        str(logs_dir / "app.log"),
         level=level,
+        encoding="utf-8",
         format="{time:YYYY-MM-DD HH:mm:ss} | {level: <8} | {name}:{function}:{line} — {message}",
         rotation="10 MB",
         retention="30 days",
         diagnose=False,
     )
 
-    # Per-domain sinks
+    # Per-domain rotating file sinks
     for domain, filename in _DOMAIN_SINKS.items():
         log_path = logs_dir / filename
         logger.add(
-            RedactingSink(open(log_path, "a", encoding="utf-8")),
+            str(log_path),
             level=level,
+            encoding="utf-8",
             format="{time:YYYY-MM-DD HH:mm:ss} | {level: <8} | {name}:{function}:{line} — {message}",
             filter=_domain_filter(domain),
             rotation="5 MB",

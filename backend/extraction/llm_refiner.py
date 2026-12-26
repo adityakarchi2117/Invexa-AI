@@ -1,9 +1,11 @@
 import os
 import re
 import json
+import time
 from loguru import logger
 from typing import Dict, Any
 
+import config
 from backend.extraction.field_validators import is_date, is_amount
 
 
@@ -126,23 +128,40 @@ Be STRICT with validation
 Prefer correctness over guessing
 If unsure → leave field empty"""
 
+    _openai_client = None
+    _openai_key = None
+    _gemini_client = None
+    _gemini_key = None
+    _cooldown_until = 0.0
+
     def _call_llm(self, raw_text: str, pre_extracted: Dict[str, Any]) -> Dict[str, Any]:
-        api_key = os.environ.get("OPENAI_API_KEY") or os.environ.get("GEMINI_API_KEY")
-        if not api_key:
+        if os.environ.get("MOCK_LLM") == "1" or not config.LLM_EXTRACTION_ENABLED:
+            return {}
+        if time.monotonic() < self._cooldown_until:
+            logger.debug("Skipping LLM refinement (provider cooldown active).")
+            return {}
+
+        openai_key = os.environ.get("OPENAI_API_KEY")
+        gemini_key = os.environ.get("GEMINI_API_KEY")
+        if not openai_key and not gemini_key:
             logger.debug("No LLM API key provided. Skipping LLM refinement step.")
             return {}
 
         # Default fallback dictionary
         fallback = {}
-        
+
         try:
             # We attempt openai if OPENAI_API_KEY is present
-            if os.environ.get("OPENAI_API_KEY"):
+            if openai_key:
                 import openai
-                client = openai.OpenAI(api_key=os.environ.get("OPENAI_API_KEY"))
-                user_prompt = f"Pre-extracted data: {json.dumps(pre_extracted)}\n\nOCR Text:\n{raw_text}"
-                
-                response = client.chat.completions.create(
+                if self._openai_client is None or self._openai_key != openai_key:
+                    self.__class__._openai_client = openai.OpenAI(
+                        api_key=openai_key, timeout=10.0, max_retries=0
+                    )
+                    self.__class__._openai_key = openai_key
+                user_prompt = f"Pre-extracted data: {json.dumps(pre_extracted)}\n\nOCR Text:\n{raw_text[:config.LLM_MAX_OCR_CHARS]}"
+
+                response = self._openai_client.chat.completions.create(
                     model="gpt-4o",
                     messages=[
                         {"role": "system", "content": self.SYSTEM_PROMPT},
@@ -153,24 +172,31 @@ If unsure → leave field empty"""
                 )
                 content = response.choices[0].message.content
                 return json.loads(content)
-                
+
             # If Google API key, attempt gemini
-            elif os.environ.get("GEMINI_API_KEY"):
+            elif gemini_key:
                 from google import genai
-                client = genai.Client(api_key=os.environ.get("GEMINI_API_KEY"))
-                user_prompt = f"{self.SYSTEM_PROMPT}\n\nPre-extracted data: {json.dumps(pre_extracted)}\n\nOCR Text:\n{raw_text}"
-                resp = client.models.generate_content(
+                from google.genai import types
+                if self._gemini_client is None or self._gemini_key != gemini_key:
+                    self.__class__._gemini_client = genai.Client(
+                        api_key=gemini_key,
+                        http_options=types.HttpOptions(timeout=10000),
+                    )
+                    self.__class__._gemini_key = gemini_key
+                user_prompt = f"{self.SYSTEM_PROMPT}\n\nPre-extracted data: {json.dumps(pre_extracted)}\n\nOCR Text:\n{raw_text[:config.LLM_MAX_OCR_CHARS]}"
+                resp = self._gemini_client.models.generate_content(
                     model="gemini-3.6-flash",
                     contents=user_prompt,
-                    config=genai.types.GenerateContentConfig(
+                    config=types.GenerateContentConfig(
                         response_mime_type="application/json",
                         temperature=0.0,
                     ),
                 )
                 return json.loads(resp.text)
-                
+
         except Exception as e:
-            logger.warning(f"LLM API call failed: {e}")
+            self.__class__._cooldown_until = time.monotonic() + 60.0
+            logger.warning(f"LLM API call failed (cooling down 60s): {e}")
             return fallback
 
         return fallback

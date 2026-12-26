@@ -252,8 +252,8 @@ class AutoencoderAnomalyDetector:
 
         self._model.eval()
         try:
-            with torch.no_grad():
-                tensor_x = torch.FloatTensor(features_norm).to(self._device)
+            with torch.inference_mode():
+                tensor_x = torch.from_numpy(features_norm).to(self._device)
                 reconstructed = self._model(tensor_x)
                 error = float(torch.mean((tensor_x - reconstructed) ** 2).item())
         except Exception as e:

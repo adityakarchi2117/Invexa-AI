@@ -1,0 +1,22 @@
+title: Bulk Invoice Export or Document Download Burst
+id: 6d9b3b1e-1a01-4c9a-9f11-000000000005
+status: experimental
+description: Detects rapid invoice document downloads or unusually large dataset exports.
+logsource:
+  product: invexa-ai
+  service: api
+detection:
+  selection_downloads:
+    event.action: document.download
+  selection_exports:
+    event.action: invoice.export
+    invexa.row_count|gte: 100
+  condition: (selection_downloads | count() >= 10) or selection_exports
+  timeframe: 5m
+level: high
+tags:
+  - attack.collection
+  - attack.t1005
+  - attack.t1213
+falsepositives:
+  - Scheduled quarter-end finance audit export

@@ -86,6 +86,7 @@ def test_ablation_wiring_matches_real_fraud_scorer():
         amount_checker=_AlwaysOneAmt(),
         vendor_detector=_AlwaysOneVendor(),
         autoencoder_detector=_AlwaysOneAE(),
+        enable_severity_floor=False,
     )
     sample = {"id": 99, "invoice_number": "INV-X", "total_amount": 1000.0}
     full = base.score_invoice(sample)

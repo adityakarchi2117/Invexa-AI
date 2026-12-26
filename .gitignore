@@ -30,6 +30,7 @@ README_new.pdf
 *.suo
 *.user
 .claude/
+.offline-markdown-preview/
 README_new.md
 # ============================================================
 # Data (generated at runtime — never commit)
@@ -41,7 +42,11 @@ data/chroma_db/*
 data/email_inbox/*
 data/*.db
 data/*.db-journal
+data/*.db-shm
+data/*.db-wal
 data/*.sqlite3
+data/*.sqlite3-shm
+data/*.sqlite3-wal
 
 # ============================================================
 # Trained ML Models

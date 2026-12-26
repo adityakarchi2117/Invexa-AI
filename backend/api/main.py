@@ -21,25 +21,44 @@ Endpoints:
   DELETE /api/invoices      - Clear all data
   GET  /api/health          - Health check
 """
-
 import os
 import io
 import csv
+import json
 import time
 import shutil
+import asyncio
+import threading
 import uuid
 from datetime import datetime
 from typing import Optional, List
 from pathlib import Path
 
-from fastapi import FastAPI, UploadFile, File, HTTPException, Query
+from fastapi import Depends, FastAPI, UploadFile, File, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel
 from loguru import logger
 from PIL import Image
 
 import config
+from backend.logging_config import setup_logging
+from backend.perf_monitor import perf_monitor
+from backend.api.security_router import (
+    event_writer as _event_writer,
+    rag_gateway as _rag_gateway,
+    require_permission,
+    router as security_router,
+    security_store as _security_store,
+)
+from backend.security.event_schema import EventSeverity, EventType, SecurityEvent
+from backend.security.rate_limiter import (
+    MAX_UPLOAD_BYTES,
+    SlidingWindowRateLimiter,
+    sanitize_csv_cell,
+    validate_upload_file,
+)
 from backend.database.db_manager import DatabaseManager
 from backend.extraction.preprocessor import ImagePreprocessor
 from backend.extraction.ocr_engine import OCREngine
@@ -63,13 +82,88 @@ app = FastAPI(
     version="2.0.0",
 )
 
+_allowed_origins = [
+    o.strip() for o in os.getenv("CORS_ORIGINS", "http://localhost:8501,http://127.0.0.1:8501").split(",") if o.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=_allowed_origins,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-Correlation-ID", "X-API-Key"],
 )
+
+_rate_limiter = SlidingWindowRateLimiter(
+    max_requests=int(os.getenv("RATE_LIMIT_PER_MINUTE", "120")),
+    window_seconds=60,
+)
+app.add_middleware(GZipMiddleware, minimum_size=1000)
+app.include_router(security_router)
+
+
+@app.middleware("http")
+async def security_telemetry_middleware(request: Request, call_next):
+    import re
+    t_start = time.perf_counter()
+    raw_corr = request.headers.get("X-Correlation-ID", "")
+    corr_id = raw_corr if re.fullmatch(r"[A-Za-z0-9\-_]{1,64}", raw_corr) else uuid.uuid4().hex[:16]
+    client_ip = request.client.host if request.client else "unknown"
+    path = request.url.path
+
+    # Rate limit API endpoints (skip lightweight health/docs checks)
+    if path.startswith("/api/") and path not in ("/api/health", "/api"):
+        allowed, remaining = _rate_limiter.allow(f"{client_ip}:{request.method}")
+        if not allowed:
+            _event_writer.enqueue(SecurityEvent(
+                source="api_gateway",
+                event_type=EventType.API_REQUEST.value,
+                actor_id=client_ip,
+                source_ip=client_ip,
+                resource_id=path,
+                correlation_id=corr_id,
+                severity=EventSeverity.MEDIUM,
+                outcome="denied",
+                metadata={"method": request.method, "reason": "rate_limit_exceeded"},
+            ))
+            return JSONResponse(status_code=429, content={"detail": "Rate limit exceeded."})
+    else:
+        remaining = -1
+
+    response = await call_next(request)
+    elapsed_ms = (time.perf_counter() - t_start) * 1000.0
+    response.headers["X-Correlation-ID"] = corr_id
+    response.headers["X-Response-Time-Ms"] = f"{elapsed_ms:.2f}"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    if remaining >= 0:
+        response.headers["X-RateLimit-Remaining"] = str(remaining)
+
+    if path.startswith("/api/"):
+        perf_monitor.record(path, elapsed_ms, response.status_code)
+
+    # Non-blocking buffered event ingestion (prevents synchronous SQLite write per request)
+    if path.startswith("/api/") and path not in ("/api/health", "/api", "/api/security/events", "/api/perf"):
+        sev = EventSeverity.INFO
+        outcome = "success" if response.status_code < 400 else "failure"
+        if response.status_code == 403:
+            sev = EventSeverity.MEDIUM
+            outcome = "denied"
+        elif response.status_code >= 500:
+            sev = EventSeverity.HIGH
+        _event_writer.enqueue(SecurityEvent(
+            source="fastapi",
+            event_type=EventType.API_REQUEST.value,
+            actor_id=client_ip,
+            source_ip=client_ip,
+            resource_id=path,
+            correlation_id=corr_id,
+            severity=sev,
+            outcome=outcome,
+            metadata={"method": request.method, "status_code": response.status_code},
+        ))
+    return response
 
 
 @app.get("/")
@@ -291,6 +385,7 @@ def _process_invoice_segment(
     layoutlm_result,
     extraction_mode: str,
     page_img=None,
+    file_sha256: Optional[str] = None,
 ) -> dict:
     """
     Run the full extraction → classification → fraud → embedding pipeline
@@ -298,6 +393,20 @@ def _process_invoice_segment(
 
     Returns the result dict for this invoice.
     """
+    # Screen OCR text through RAG AI Security Gateway (local layer or external URL)
+    gw_check = _rag_gateway.inspect_text(raw_text, context_type="ocr_text")
+    if gw_check["detected"]:
+        _security_store.ingest_event(SecurityEvent(
+            source="rag_gateway",
+            event_type=EventType.PROMPT_INJECTION.value,
+            actor_id="ocr_pipeline",
+            resource_id=upload_name,
+            severity=EventSeverity.HIGH,
+            outcome="flagged",
+            metadata={"patterns": gw_check["patterns"], "gateway_mode": gw_check["gateway_mode"]},
+        ), dedup_bucket_seconds=0)
+
+    t_seg = time.perf_counter()
     extracted = field_extractor.extract(raw_text, extraction_mode=extraction_mode)
 
     # LayoutLM: run on the page image if provided and not already done
@@ -311,14 +420,25 @@ def _process_invoice_segment(
     if use_layoutlm and layoutlm_result:
         extracted = _merge_extracted_fields(extracted, layoutlm_result)
 
-    # Hybrid extraction: Refine with LLM and Rule-based validations
-    extracted = llm_refiner.refine(raw_text, extracted)
+    # Hybrid refinement: skip redundant second LLM call when primary LLM already
+    # extracted high-confidence fields or user requested regex-only mode.
+    already_high_conf_llm = (
+        extracted.get("extraction_method") == "llm"
+        and float(extracted.get("extraction_confidence", 0.0) or 0.0) >= 0.8
+    )
+    if config.LLM_EXTRACTION_ENABLED and extraction_mode != "regex" and not already_high_conf_llm:
+        extracted = llm_refiner.refine(raw_text, extracted)
+    t_extract = time.perf_counter()
 
     # Classification
     category, cat_confidence = classifier.predict({
         **extracted,
         "raw_text": raw_text,
     })
+    t_classify = time.perf_counter()
+
+    if file_sha256:
+        extracted["_file_sha256"] = file_sha256
 
     # Save to database
     invoice_data = {
@@ -352,12 +472,22 @@ def _process_invoice_segment(
     other_invoices = [inv for inv in existing_dicts if inv["id"] != invoice_id]
     fraud_scorer.duplicate_detector.load_existing_invoices(other_invoices)
 
-    if len(other_invoices) >= 5:
+    if len(other_invoices) >= 2:
         fraud_scorer.vendor_detector.fit(other_invoices)
+
+    existing_file_hashes = {
+        (inv.get("extracted_json") or {}).get("_file_sha256")
+        for inv in other_invoices
+        if isinstance(inv.get("extracted_json"), dict)
+        and (inv.get("extracted_json") or {}).get("_file_sha256")
+        and inv.get("file_name") != upload_name
+    }
 
     fraud_result = fraud_scorer.score_invoice({
         **invoice_data,
         "id": invoice_id,
+        "file_sha256": file_sha256,
+        "existing_file_sha256": existing_file_hashes,
     })
 
     # Save fraud result
@@ -379,6 +509,22 @@ def _process_invoice_segment(
     }
     db.add_fraud_result(fraud_db_data)
 
+    if fraud_result["fraud_score"] >= config.FRAUD_SCORE_MEDIUM_THRESHOLD:
+        _security_store.ingest_event(SecurityEvent(
+            source="fraud_engine",
+            event_type=EventType.INVOICE_FRAUD_FLAG.value,
+            actor_id=invoice_data.get("vendor_name") or "unknown_vendor",
+            resource_id=str(invoice_id),
+            severity=EventSeverity.HIGH if fraud_result["risk_level"] == "HIGH" else EventSeverity.MEDIUM,
+            outcome="flagged",
+            metadata={
+                "fraud_score": fraud_result["fraud_score"],
+                "fraud_classification": fraud_result.get("fraud_classification"),
+                "flags": fraud_result["flags"],
+            },
+        ), dedup_bucket_seconds=0)
+
+    t_fraud = time.perf_counter()
     # Add to embedding index
     try:
         embedding_engine.add_invoice(invoice_id, {
@@ -389,8 +535,17 @@ def _process_invoice_segment(
         db.update_invoice(invoice_id, {"embedding_id": str(invoice_id)})
     except Exception as e:
         logger.warning(f"Embedding indexing failed: {e}")
+    t_embed = time.perf_counter()
 
     processing_time = int((time.time() - start_time) * 1000)
+    logger.info(
+        f"Invoice #{invoice_id} stage timing (ms): "
+        f"extract={(t_extract - t_seg) * 1000:.0f}, "
+        f"classify={(t_classify - t_extract) * 1000:.0f}, "
+        f"fraud={(t_fraud - t_classify) * 1000:.0f}, "
+        f"embed={(t_embed - t_fraud) * 1000:.0f}, "
+        f"total={processing_time}"
+    )
 
     # Log the processing
     db.add_log(
@@ -444,6 +599,9 @@ def process_single_file(
     if not file_content:
         raise HTTPException(status_code=400, detail="Uploaded file is empty")
 
+    import hashlib
+    file_sha256 = hashlib.sha256(file_content).hexdigest()
+
     # Save file using a safe unique name
     upload_name = _safe_upload_name(file_name, file_ext)
     upload_path = config.UPLOAD_DIR / upload_name
@@ -466,9 +624,19 @@ def process_single_file(
                 page_images = []
                 page_layoutlm_results = []
 
-                # Process each page
+                # Process each page — extract embedded digital PDF text FIRST before rasterizing/OCR!
                 for page_num in range(min(page_count, 10)):  # Max 10 pages
                     page = doc.load_page(page_num)
+                    embedded_text = (page.get_text("text") or "").strip()
+                    if len(embedded_text) >= 60 and not use_layoutlm:
+                        # Fast path: digital PDF page skips 220-DPI render + CPU OCR
+                        page_texts.append(embedded_text)
+                        page_confidences.append(0.99)
+                        page_images.append(None)
+                        page_layoutlm_results.append(None)
+                        logger.debug(f"PDF page {page_num + 1}: used embedded text fast-path ({len(embedded_text)} chars)")
+                        continue
+
                     pix = page.get_pixmap(dpi=220)
                     img_array = np.frombuffer(
                         pix.samples, dtype=np.uint8
@@ -521,6 +689,7 @@ def process_single_file(
                     layoutlm_result=layoutlm_result,
                     extraction_mode=extraction_mode,
                     page_img=page_images[0] if page_images else None,
+                    file_sha256=file_sha256,
                 )
             else:
                 # Multiple invoices detected — process each segment
@@ -558,6 +727,7 @@ def process_single_file(
                         layoutlm_result=seg_layoutlm,
                         extraction_mode=extraction_mode,
                         page_img=seg_img,
+                        file_sha256=file_sha256,
                     )
                     results.append(result)
 
@@ -598,6 +768,7 @@ def process_single_file(
             layoutlm_result=layoutlm_result,
             extraction_mode=extraction_mode,
             page_img=img_array,
+            file_sha256=file_sha256,
         )
 
 
@@ -621,6 +792,7 @@ async def upload_invoice(
     use_layoutlm: bool = Query(False, description="Enable LayoutLM spatial extraction"),
     ocr_backend: str = Query("easyocr", pattern="^(easyocr|tesseract)$", description="OCR backend"),
     extraction_mode: str = Query("auto", pattern="^(auto|groq|gemini|regex)$", description="LLM extraction mode"),
+    _principal: dict = Depends(require_permission("invoices:write")),
 ):
     """
     Upload an invoice document, process it through the full pipeline:
@@ -643,17 +815,29 @@ async def upload_invoice(
 
     try:
         content = await file.read()
-        result = process_single_file(
+        ok, reason = validate_upload_file(file.filename or "", content, allowed_extensions=ALLOWED_EXTENSIONS)
+        if not ok:
+            _security_store.ingest_event(SecurityEvent(
+                source="upload_validator",
+                event_type=EventType.DOC_UPLOAD_REJECTED.value,
+                resource_id=Path(file.filename or "unknown").name,
+                severity=EventSeverity.HIGH,
+                outcome="denied",
+                metadata={"reason": reason},
+            ), dedup_bucket_seconds=0)
+            raise HTTPException(status_code=400, detail=f"Upload rejected: {reason}")
+        result = await asyncio.to_thread(
+            process_single_file,
             file.filename, content, ext, use_layoutlm,
-            ocr_backend=ocr_backend, extraction_mode=extraction_mode,
+            ocr_backend, extraction_mode,
         )
         return JSONResponse(content=result)
     except HTTPException:
         raise
-    except Exception as e:
+    except Exception:
         logger.exception("Processing failed")
-        db.add_log(action="invoice_processed", status="error", details=str(e))
-        raise HTTPException(status_code=500, detail=f"Processing error: {str(e)}")
+        db.add_log(action="invoice_processed", status="error", details="internal_processing_error")
+        raise HTTPException(status_code=500, detail="Internal invoice processing error.")
 
 
 @app.post("/api/upload-bulk")
@@ -662,31 +846,40 @@ async def upload_bulk(
     use_layoutlm: bool = Query(False, description="Enable LayoutLM spatial extraction"),
     ocr_backend: str = Query("easyocr", pattern="^(easyocr|tesseract)$", description="OCR backend"),
     extraction_mode: str = Query("auto", pattern="^(auto|groq|gemini|regex)$", description="LLM extraction mode"),
+    _principal: dict = Depends(require_permission("invoices:write")),
 ):
     """
-    Bulk upload multiple invoice files.
-    Returns processing results for each file.
+    Bulk upload multiple invoice files (every file passes magic-byte & size validation).
     """
     results = []
     errors = []
 
     for file in files:
-        ext = Path(file.filename).suffix.lower()
-        if ext not in ALLOWED_EXTENSIONS:
-            errors.append({"file": file.filename, "error": f"Unsupported file type: {ext}"})
-            continue
-
+        ext = Path(file.filename or "").suffix.lower()
         try:
             content = await file.read()
-            result = process_single_file(
+            ok, reason = validate_upload_file(file.filename or "", content, allowed_extensions=ALLOWED_EXTENSIONS)
+            if not ok:
+                _security_store.ingest_event(SecurityEvent(
+                    source="upload_validator",
+                    event_type=EventType.DOC_UPLOAD_REJECTED.value,
+                    resource_id=Path(file.filename or "unknown").name,
+                    severity=EventSeverity.HIGH,
+                    outcome="denied",
+                    metadata={"reason": reason, "endpoint": "/api/upload-bulk"},
+                ), dedup_bucket_seconds=0)
+                errors.append({"file": file.filename, "error": f"Upload rejected: {reason}"})
+                continue
+            result = await asyncio.to_thread(
+                process_single_file,
                 file.filename, content, ext, use_layoutlm,
-                ocr_backend=ocr_backend, extraction_mode=extraction_mode,
+                ocr_backend, extraction_mode,
             )
             result["file_name"] = file.filename
             results.append(result)
-        except Exception as e:
-            logger.error(f"Bulk upload failed for {file.filename}: {e}")
-            errors.append({"file": file.filename, "error": str(e)})
+        except Exception:
+            logger.exception(f"Bulk upload failed for {file.filename}")
+            errors.append({"file": file.filename, "error": "internal_processing_error"})
 
     return {
         "status": "complete",
@@ -698,20 +891,25 @@ async def upload_bulk(
 
 
 @app.post("/api/upload-csv")
-async def upload_csv(file: UploadFile = File(...)):
+async def upload_csv(
+    file: UploadFile = File(...),
+    _principal: dict = Depends(require_permission("invoices:write")),
+):
     """
     Import invoices from a CSV dataset.
     Expected columns: vendor_name, invoice_number, invoice_date,
                       total_amount, subtotal, tax_amount, gst_number,
                       expense_category
     """
-    if not file.filename.endswith(".csv"):
+    if not (file.filename or "").lower().endswith(".csv"):
         raise HTTPException(status_code=400, detail="Only CSV files are accepted.")
 
     try:
         content = await file.read()
         if not content:
             raise HTTPException(status_code=400, detail="CSV file is empty")
+        if len(content) > MAX_UPLOAD_BYTES:
+            raise HTTPException(status_code=400, detail="CSV file exceeds maximum size limit.")
 
         try:
             text = content.decode("utf-8-sig")
@@ -797,9 +995,11 @@ async def upload_csv(file: UploadFile = File(...)):
             "imported": len(imported),
             "file_name": file.filename,
         }
-    except Exception as e:
+    except HTTPException:
+        raise
+    except Exception:
         logger.exception("CSV import failed")
-        raise HTTPException(status_code=500, detail=f"CSV import error: {str(e)}")
+        raise HTTPException(status_code=500, detail="Internal CSV import error.")
 
 
 @app.get("/api/invoices")
@@ -809,6 +1009,7 @@ async def list_invoices(
     min_amount: Optional[float] = None,
     max_amount: Optional[float] = None,
     category: Optional[str] = None,
+    _principal: dict = Depends(require_permission("invoices:read")),
 ):
     """List invoices with optional filtering."""
     if vendor or min_amount or max_amount or category:
@@ -834,6 +1035,7 @@ async def list_invoices(
 @app.get("/api/invoices/review-queue")
 async def get_review_queue(
     threshold: float = Query(0.7, description="Confidence threshold for review"),
+    _principal: dict = Depends(require_permission("invoices:read")),
 ):
     """Return invoices with overall extraction confidence below threshold."""
     all_invoices = db.get_all_invoices(limit=1000)
@@ -850,7 +1052,10 @@ async def get_review_queue(
 
 
 @app.get("/api/invoices/{invoice_id}")
-async def get_invoice(invoice_id: int):
+async def get_invoice(
+    invoice_id: int,
+    _principal: dict = Depends(require_permission("invoices:read")),
+):
     """Get a specific invoice by ID."""
     invoice = db.get_invoice(invoice_id)
     if not invoice:
@@ -859,7 +1064,10 @@ async def get_invoice(invoice_id: int):
 
 
 @app.post("/api/fraud-check")
-async def fraud_check(request: FraudCheckRequest):
+async def fraud_check(
+    request: FraudCheckRequest,
+    _principal: dict = Depends(require_permission("invoices:read")),
+):
     """Run fraud analysis on a specific invoice."""
     invoice_data = db.get_invoice(request.invoice_id)
     if not invoice_data:
@@ -877,14 +1085,28 @@ async def fraud_check(request: FraudCheckRequest):
 
 
 @app.post("/api/query")
-async def query_rag(request: QueryRequest):
+async def query_rag(
+    request: QueryRequest,
+    _principal: dict = Depends(require_permission("invoices:read")),
+):
     """Natural language query over invoice data (RAG)."""
+    gw = _rag_gateway.inspect_text(request.query, context_type="rag_query")
+    if gw["detected"]:
+        _security_store.ingest_event(SecurityEvent(
+            source="rag_gateway",
+            event_type=EventType.PROMPT_INJECTION.value,
+            actor_id="rag_user",
+            resource_id="/api/query",
+            severity=EventSeverity.HIGH,
+            outcome="flagged",
+            metadata={"patterns": gw["patterns"], "gateway_mode": gw["gateway_mode"]},
+        ), dedup_bucket_seconds=0)
     result = rag_pipeline.query(request.query, top_k=request.top_k)
     return result
 
 
 @app.get("/api/analytics")
-async def get_analytics():
+async def get_analytics(_principal: dict = Depends(require_permission("invoices:read"))):
     """Get comprehensive analytics data for the dashboard."""
     return {
         "summary": db.get_summary_stats(),
@@ -896,19 +1118,57 @@ async def get_analytics():
 
 
 @app.get("/api/metrics")
-async def get_metrics():
+async def get_metrics(_principal: dict = Depends(require_permission("invoices:read"))):
     """Get system performance metrics."""
     return db.get_performance_metrics()
 
 
+def _load_benchmark_fraud_metrics() -> Optional[dict]:
+    """Load offline synthetic fraud benchmark results when live DB lacks labels."""
+    for filename in ("fraud_metrics_auc.json", "fraud_eval.json"):
+        path = config.BASE_DIR / "results" / filename
+        if not path.is_file():
+            continue
+        try:
+            with open(path, "r", encoding="utf-8") as fh:
+                data = json.load(fh)
+            meta = data.get("metadata") or {}
+            med = data.get("overall_medium") or {}
+            if med.get("precision") is None:
+                continue
+            return {
+                "is_synthetic": bool(meta.get("is_synthetic", True)),
+                "source_file": f"results/{filename}",
+                "dataset_size": int(meta.get("dataset_size", 0)),
+                "clean_count": int(meta.get("clean_count", 0)),
+                "fraud_count": int(meta.get("fraud_count", 0)),
+                "threshold": meta.get("medium_threshold", config.FRAUD_SCORE_MEDIUM_THRESHOLD),
+                "precision": med.get("precision"),
+                "recall": med.get("recall"),
+                "f1": med.get("f1"),
+                "fpr": med.get("fpr"),
+                "pr_auc": data.get("pr_auc"),
+                "roc_auc": data.get("roc_auc"),
+                "true_positive": med.get("tp"),
+                "false_positive": med.get("fp"),
+                "false_negative": med.get("fn"),
+                "true_negative": med.get("tn"),
+            }
+        except Exception as exc:
+            logger.debug(f"Could not read benchmark file {path}: {exc}")
+    return None
+
+
 @app.get("/api/evaluation")
-async def get_evaluation_metrics():
+async def get_evaluation_metrics(_principal: dict = Depends(require_permission("invoices:read"))):
     """Evaluation metrics including extraction quality and fraud precision/recall when labels exist."""
+    benchmark_fraud = _load_benchmark_fraud_metrics()
     invoices = db.get_all_invoices(limit=10000)
     if not invoices:
         return {
             "extraction": {"field_fill_rate": 0.0, "evaluated_invoices": 0},
             "fraud": {"labelled_samples": 0, "precision": None, "recall": None, "f1": None},
+            "benchmark_fraud": benchmark_fraud,
         }
 
     key_fields = ["invoice_number", "vendor_name", "invoice_date", "gst_number", "total_amount"]
@@ -957,11 +1217,15 @@ async def get_evaluation_metrics():
             "recall": round(recall, 4) if recall is not None else None,
             "f1": round(f1, 4) if f1 is not None else None,
         },
+        "benchmark_fraud": benchmark_fraud,
     }
 
 
 @app.get("/api/export")
-async def export_invoices(format: str = Query("csv", pattern="^(csv|excel)$")):
+async def export_invoices(
+    format: str = Query("csv", pattern="^(csv|excel)$"),
+    principal: dict = Depends(require_permission("invoices:export")),
+):
     """
     Export all invoices as CSV or Excel.
     """
@@ -997,6 +1261,21 @@ async def export_invoices(format: str = Query("csv", pattern="^(csv|excel)$")):
         rows.append(row)
 
     df = pd.DataFrame(rows)
+    if format == "csv":
+        for col in df.select_dtypes(include=["object"]).columns:
+            df[col] = df[col].map(sanitize_csv_cell)
+
+    _security_store.ingest_event(SecurityEvent(
+        source="export_api",
+        event_type=EventType.INVOICE_EXPORT.value,
+        actor_id=principal["user_id"],
+        actor_role=principal["role"],
+        tenant_id=principal["tenant_id"],
+        resource_id="/api/export",
+        severity=EventSeverity.INFO if len(rows) < 100 else EventSeverity.MEDIUM,
+        outcome="success",
+        metadata={"format": format, "row_count": len(rows)},
+    ), dedup_bucket_seconds=0)
 
     if format == "excel":
         output = io.BytesIO()
@@ -1019,7 +1298,7 @@ async def export_invoices(format: str = Query("csv", pattern="^(csv|excel)$")):
 
 
 @app.get("/api/vendor-clusters")
-async def get_vendor_clusters():
+async def get_vendor_clusters(_principal: dict = Depends(require_permission("invoices:read"))):
     """Run vendor clustering analysis and return results."""
     invoices = db.get_all_invoices(limit=1000)
     if len(invoices) < 3:
@@ -1037,7 +1316,7 @@ async def get_vendor_clusters():
 
 
 @app.delete("/api/invoices")
-async def delete_all_invoices():
+async def delete_all_invoices(principal: dict = Depends(require_permission("admin:manage"))):
     """Clear all invoices and reset the embeddings index."""
     with db.get_session() as session:
         from backend.database.models import Invoice, FraudResult, ProcessingLog
@@ -1062,16 +1341,40 @@ async def delete_all_invoices():
         logger.warning(f"FAISS cleanup failed: {e}")
 
     db.add_log(action="data_cleared", status="success", details="All data cleared")
+    _security_store.ingest_event(SecurityEvent(
+        source="admin_api",
+        event_type=EventType.ADMIN_ACTION.value,
+        actor_id=principal["user_id"],
+        actor_role=principal["role"],
+        tenant_id=principal["tenant_id"],
+        resource_id="/api/invoices",
+        severity=EventSeverity.HIGH,
+        outcome="success",
+        metadata={"action": "clear_all_data"},
+    ), dedup_bucket_seconds=0)
     logger.info("Database and vector index cleared.")
     return {"status": "success", "message": "All data cleared"}
 
 
 @app.delete("/api/invoices/{invoice_id}")
-async def delete_invoice(invoice_id: int):
+async def delete_invoice(
+    invoice_id: int,
+    principal: dict = Depends(require_permission("invoices:delete")),
+):
     """Delete an invoice by ID."""
     success = db.delete_invoice(invoice_id)
     if not success:
         raise HTTPException(status_code=404, detail="Invoice not found")
+    _security_store.ingest_event(SecurityEvent(
+        source="invoices_api",
+        event_type=EventType.DB_DELETE.value,
+        actor_id=principal["user_id"],
+        actor_role=principal["role"],
+        tenant_id=principal["tenant_id"],
+        resource_id=str(invoice_id),
+        severity=EventSeverity.INFO,
+        outcome="success",
+    ), dedup_bucket_seconds=0)
     return {"status": "deleted", "invoice_id": invoice_id}
 
 
@@ -1085,7 +1388,11 @@ class InvoiceCorrectionRequest(BaseModel):
 
 
 @app.patch("/api/invoices/{invoice_id}/correct")
-async def correct_invoice(invoice_id: int, request: InvoiceCorrectionRequest):
+async def correct_invoice(
+    invoice_id: int,
+    request: InvoiceCorrectionRequest,
+    _principal: dict = Depends(require_permission("invoices:write")),
+):
     """Accept human corrections to extracted fields."""
     invoice = db.get_invoice(invoice_id)
     if not invoice:
@@ -1115,12 +1422,56 @@ async def correct_invoice(invoice_id: int, request: InvoiceCorrectionRequest):
     raise HTTPException(status_code=500, detail="Failed to update invoice")
 
 
+class InvoiceFraudLabelRequest(BaseModel):
+    is_fraud: bool
+    notes: Optional[str] = None
+
+
+@app.patch("/api/invoices/{invoice_id}/label")
+async def label_invoice_fraud(
+    invoice_id: int,
+    request: InvoiceFraudLabelRequest,
+    principal: dict = Depends(require_permission("invoices:write")),
+):
+    """Store a human ground-truth fraud label on an invoice for live evaluation."""
+    invoice = db.get_invoice(invoice_id)
+    if not invoice:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+
+    extracted = dict(invoice.get("extracted_json") or {})
+    extracted["ground_truth"] = {
+        "is_fraud": bool(request.is_fraud),
+        "labelled_by": principal.get("sub", "analyst"),
+        "labelled_at": datetime.utcnow().isoformat() + "Z",
+        "notes": (request.notes or "").strip()[:500] or None,
+    }
+    updated = db.update_invoice(invoice_id, {"extracted_json": extracted, "human_reviewed": True})
+    if not updated:
+        raise HTTPException(status_code=500, detail="Failed to save fraud label")
+
+    db.add_log(
+        action="human_fraud_label",
+        status="success",
+        invoice_id=invoice_id,
+        details=f"is_fraud={bool(request.is_fraud)}",
+    )
+    return {
+        "status": "labelled",
+        "invoice_id": invoice_id,
+        "is_fraud": bool(request.is_fraud),
+        "ground_truth": extracted["ground_truth"],
+    }
+
+
 # ============================
 # Recurring Invoice Detection
 # ============================
 
 @app.get("/api/invoices/{invoice_id}/recurring")
-async def check_recurring(invoice_id: int):
+async def check_recurring(
+    invoice_id: int,
+    _principal: dict = Depends(require_permission("invoices:read")),
+):
     """Check if an invoice appears to be a recurring subscription."""
     invoice = db.get_invoice(invoice_id)
     if not invoice:
@@ -1142,7 +1493,7 @@ async def check_recurring(invoice_id: int):
 # ============================
 
 @app.post("/api/ingest-email")
-async def trigger_email_ingestion():
+async def trigger_email_ingestion(_principal: dict = Depends(require_permission("admin:manage"))):
     """Manually trigger email ingestion to scan inbox for invoice attachments."""
     try:
         from backend.ingestion.email_ingestion import fetch_invoice_emails
@@ -1160,14 +1511,20 @@ async def trigger_email_ingestion():
                     continue
                 with open(file_path, "rb") as f:
                     content = f.read()
+                ok, reason = validate_upload_file(Path(file_path).name, content, allowed_extensions=ALLOWED_EXTENSIONS)
+                if not ok:
+                    results.append({"file": Path(file_path).name, "status": "rejected", "error": reason})
+                    continue
                 result = process_single_file(Path(file_path).name, content, ext)
-                results.append({"file": file_path, "status": "processed", "invoice_id": result.get("invoice_id")})
-            except Exception as e:
-                results.append({"file": file_path, "status": "failed", "error": str(e)})
+                results.append({"file": Path(file_path).name, "status": "processed", "invoice_id": result.get("invoice_id")})
+            except Exception:
+                logger.exception(f"Email attachment processing failed: {file_path}")
+                results.append({"file": Path(file_path).name, "status": "failed", "error": "internal_processing_error"})
 
         return {"status": "success", "processed": len(results), "results": results}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Email ingestion failed: {str(e)}")
+    except Exception:
+        logger.exception("Email ingestion failed")
+        raise HTTPException(status_code=500, detail="Internal email ingestion error.")
 
 
 # ============================
@@ -1256,9 +1613,26 @@ _system_diagnostics: dict = {}
 
 
 @app.get("/api/diagnostics")
-async def get_diagnostics():
+async def get_diagnostics(_principal: dict = Depends(require_permission("admin:manage"))):
     """Return system dependency and configuration diagnostics."""
     return _system_diagnostics
+
+
+@app.get("/api/perf")
+async def get_perf_metrics(_principal: dict = Depends(require_permission("security:read"))):
+    """Return lightweight in-process latency, cache hit-rate, and event-writer stats."""
+    return {
+        **perf_monitor.snapshot(),
+        "embedding_cache": {
+            "hits": embedding_engine.cache_hits,
+            "misses": embedding_engine.cache_misses,
+            "entries": len(embedding_engine._query_cache),
+        },
+        "event_writer": {
+            "flushed": _event_writer.flushed,
+            "dropped": _event_writer.dropped,
+        },
+    }
 
 
 # ============================
@@ -1269,6 +1643,8 @@ async def get_diagnostics():
 async def startup_event():
     """Initialize services on startup with pre-flight checks."""
     global _system_diagnostics
+    setup_logging()
+    _event_writer.start()
     logger.info("🚀 Invoice Processing System API v2.0 starting up...")
     db.init_db()
 
@@ -1286,12 +1662,25 @@ async def startup_event():
     logger.info(f"🔍 EasyOCR: {'✅' if _system_diagnostics.get('easyocr_available') else '❌'}")
     logger.info(f"🧠 PyTorch: {'✅' if _system_diagnostics.get('torch_available') else '❌'}")
     logger.info(f"📊 FAISS: {'✅' if _system_diagnostics.get('faiss_available') else '❌'}")
+    if (
+        os.getenv("PREWARM_EMBEDDINGS", "true").lower() in ("true", "1", "yes")
+        and not os.getenv("PYTEST_CURRENT_TEST")
+    ):
+        def _prewarm_embeddings():
+            try:
+                embedding_engine._get_model()
+                embedding_engine._get_index()
+            except Exception as exc:
+                logger.debug(f"Embedding pre-warm skipped: {exc}")
+
+        threading.Thread(target=_prewarm_embeddings, daemon=True, name="embed-prewarm").start()
     logger.info("✅ System ready.")
 
 
 @app.on_event("shutdown")
 async def shutdown_event():
     """Clean up on shutdown."""
+    _event_writer.stop()
     try:
         embedding_engine.save_index()
     except Exception:

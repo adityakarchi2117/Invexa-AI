@@ -1,0 +1,21 @@
+title: Suspicious or Malformed Invoice Upload Rejected
+id: 6d9b3b1e-1a01-4c9a-9f11-000000000003
+status: experimental
+description: Detects uploads rejected for path traversal, magic-byte mismatch, or active PDF scripts.
+logsource:
+  product: invexa-ai
+  service: upload
+detection:
+  selection:
+    event.action: document.upload_rejected
+    invexa.reason|contains:
+      - path_traversal_detected
+      - magic_byte_mismatch
+      - suspicious_pdf_active_content
+  condition: selection
+level: high
+tags:
+  - attack.initial_access
+  - attack.t1190
+falsepositives:
+  - Corrupted legitimate PDF exported by legacy billing tool

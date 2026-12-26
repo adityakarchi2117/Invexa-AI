@@ -128,11 +128,14 @@ class FieldExtractor:
         re.compile(r"(\d{2}[A-Z]{5}\d{4}[A-Z]\d[A-Z\d][A-Z])"),
     ]
 
-    # Amount patterns
+    # Amount patterns — prefer explicit summary labels and avoid matching table
+    # headers across newlines (e.g. "Total Amount\n1" where "1" is Sr. No. / Qty).
     _AMOUNT_PATTERNS = {
         "total": [
-            re.compile(r"(?:invoice\s*(?:value|total)|net\s*(?:payable|amount)|grand\s*total|final\s*amount|amount\s*(?:due|payable)|total\s*(?:amount|payable|due))[\s.:₹$]*\s*([\d,]+\.?\d*)", re.IGNORECASE),
-            re.compile(r"(?:total)[\s.:₹$]*\s*([\d,]+\.?\d*)", re.IGNORECASE),
+            re.compile(r"(?:invoice\s*(?:value|total)|grand\s*total|net\s*(?:payable|amount)|final\s*amount|amount\s*(?:due|payable))[\s.:₹$]*([\d,]+\.\d{1,2}|[\d,]{2,})", re.IGNORECASE),
+            re.compile(r"(?:total\s*(?:amount|payable|due))[ \t.:₹$]*([\d,]+\.\d{1,2}|[\d,]{2,})", re.IGNORECASE),
+            re.compile(r"(?:total)[ \t]*[:₹$][ \t\n]*(?:₹|\$|rs\.?)?[ \t]*([\d,]+\.\d{1,2}|[\d,]{2,})", re.IGNORECASE),
+            re.compile(r"(?:total\s*(?:amount|payable|due))\s*\n\s*[₹$]\s*([\d,]+\.\d{1,2}|[\d,]{2,})", re.IGNORECASE),
         ],
         "subtotal": [
             re.compile(r"(?:sub[\s\-]?total|taxable\s*(?:amount|value))[\s.:₹$]*\s*([\d,]+\.?\d*)", re.IGNORECASE),
@@ -141,13 +144,13 @@ class FieldExtractor:
             re.compile(r"(?:total\s*tax|tax\s*amount)[\s.:₹$]*\s*([\d,]+\.?\d*)", re.IGNORECASE),
         ],
         "cgst": [
-            re.compile(r"(?:CGST)[\s@\d%.:₹$]*\s*([\d,]+\.?\d*)", re.IGNORECASE),
+            re.compile(r"(?:CGST)(?:\s*@\s*\d+(?:\.\d+)?\s*%)?[\s.:₹$]*([\d,]+\.?\d*)", re.IGNORECASE),
         ],
         "sgst": [
-            re.compile(r"(?:SGST)[\s@\d%.:₹$]*\s*([\d,]+\.?\d*)", re.IGNORECASE),
+            re.compile(r"(?:SGST)(?:\s*@\s*\d+(?:\.\d+)?\s*%)?[\s.:₹$]*([\d,]+\.?\d*)", re.IGNORECASE),
         ],
         "igst": [
-            re.compile(r"(?:IGST)[\s@\d%.:₹$]*\s*([\d,]+\.?\d*)", re.IGNORECASE),
+            re.compile(r"(?:IGST)(?:\s*@\s*\d+(?:\.\d+)?\s*%)?[\s.:₹$]*([\d,]+\.?\d*)", re.IGNORECASE),
         ],
     }
 
@@ -170,14 +173,23 @@ class FieldExtractor:
     # LLM-Assisted Extraction
     # ============================
 
-    @staticmethod
-    def _call_groq(ocr_text: str) -> dict:
+    # Lazily cached HTTP clients (avoid rebuilding TLS sessions per invoice)
+    _groq_client = None
+    _groq_key = None
+    _gemini_client = None
+    _gemini_key = None
+
+    @classmethod
+    def _call_groq(cls, ocr_text: str) -> dict:
         """Call Groq API for ultra-fast LLM-assisted extraction."""
         try:
             from groq import Groq
-            client = Groq(api_key=os.environ.get("GROQ_API_KEY", ""))
-            
-            completion = client.chat.completions.create(
+            api_key = os.environ.get("GROQ_API_KEY", "")
+            if cls._groq_client is None or cls._groq_key != api_key:
+                cls._groq_client = Groq(api_key=api_key, timeout=15.0, max_retries=1)
+                cls._groq_key = api_key
+
+            completion = cls._groq_client.chat.completions.create(
                 model="openai/gpt-oss-120b",
                 messages=[
                     {"role": "system", "content": LLM_SYSTEM_PROMPT},
@@ -197,20 +209,26 @@ class FieldExtractor:
             logger.warning(f"Groq LLM extraction failed: {e}")
             return {}
 
-    @staticmethod
-    def _call_gemini(ocr_text: str) -> dict:
+    @classmethod
+    def _call_gemini(cls, ocr_text: str) -> dict:
         """Call Google Gemini API for LLM-assisted extraction."""
         try:
             from google import genai
+            from google.genai import types
             gemini_key = os.environ.get("GEMINI_API_KEY", "")
-            client = genai.Client(api_key=gemini_key)
+            if cls._gemini_client is None or cls._gemini_key != gemini_key:
+                cls._gemini_client = genai.Client(
+                    api_key=gemini_key,
+                    http_options=types.HttpOptions(timeout=15000),
+                )
+                cls._gemini_key = gemini_key
             prompt = LLM_SYSTEM_PROMPT + "\n\n" + LLM_USER_PROMPT_TEMPLATE.replace(
                 "{ocr_text}", ocr_text[:config.LLM_MAX_OCR_CHARS]
             )
-            response = client.models.generate_content(
+            response = cls._gemini_client.models.generate_content(
                 model="gemini-3.6-flash",
                 contents=prompt,
-                config=genai.types.GenerateContentConfig(
+                config=types.GenerateContentConfig(
                     response_mime_type="application/json",
                     temperature=0.0,
                 ),

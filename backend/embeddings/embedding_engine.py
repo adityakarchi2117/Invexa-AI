@@ -12,6 +12,8 @@ Responsibilities:
 import os
 import json
 import hashlib
+import threading
+from collections import OrderedDict
 import numpy as np
 from typing import List, Dict, Any, Optional, Tuple
 from pathlib import Path
@@ -36,6 +38,11 @@ class EmbeddingEngine:
         self._id_map: Dict[int, int] = {}  # FAISS internal idx → invoice ID
         self._invoice_texts: Dict[int, str] = {}  # invoice ID → text
         self._dimension: int = 384  # Default for all-MiniLM-L6-v2
+        self._query_cache: "OrderedDict[str, np.ndarray]" = OrderedDict()
+        self._query_cache_max: int = int(os.getenv("QUERY_EMBED_CACHE_SIZE", "512"))
+        self._cache_lock = threading.Lock()
+        self.cache_hits: int = 0
+        self.cache_misses: int = 0
 
     def _get_model(self):
         """Lazy-load the sentence transformer model."""
@@ -43,8 +50,11 @@ class EmbeddingEngine:
             try:
                 from sentence_transformers import SentenceTransformer
                 self._model = SentenceTransformer(self.model_name)
-                # Update dimension from the model
-                model_dim = self._model.get_sentence_embedding_dimension()
+                # Update dimension from the model (avoid deprecation warning on newer ST)
+                if hasattr(self._model, "get_embedding_dimension"):
+                    model_dim = self._model.get_embedding_dimension()
+                else:
+                    model_dim = self._model.get_sentence_embedding_dimension()
                 # Check for dimension mismatch with already-loaded FAISS index
                 if self._index is not None and self._index.d != model_dim:
                     logger.warning(
@@ -138,22 +148,51 @@ class EmbeddingEngine:
         return " | ".join(parts)
 
     def embed_text(self, text: str) -> np.ndarray:
-        """Generate embedding for a single text string."""
+        """Generate (and LRU-cache) normalized embedding for a single text string."""
+        with self._cache_lock:
+            cached = self._query_cache.get(text)
+            if cached is not None:
+                self._query_cache.move_to_end(text)
+                self.cache_hits += 1
+                return cached
+            self.cache_misses += 1
+
         model = self._get_model()
         if model is False:
-            return self._hash_embed(text)
-        embedding = model.encode([text], normalize_embeddings=True, show_progress_bar=False)
-        return np.asarray(embedding[0], dtype=np.float32)
+            vec = self._hash_embed(text)
+        else:
+            try:
+                import torch
+                with torch.inference_mode():
+                    embedding = model.encode([text], normalize_embeddings=True, show_progress_bar=False)
+            except ImportError:
+                embedding = model.encode([text], normalize_embeddings=True, show_progress_bar=False)
+            vec = np.asarray(embedding[0], dtype=np.float32)
+
+        with self._cache_lock:
+            self._query_cache[text] = vec
+            self._query_cache.move_to_end(text)
+            if len(self._query_cache) > self._query_cache_max:
+                self._query_cache.popitem(last=False)
+        return vec
 
     def embed_texts(self, texts: List[str]) -> np.ndarray:
-        """Generate embeddings for multiple texts."""
+        """Generate embeddings for multiple texts in inference mode."""
         model = self._get_model()
         if model is False:
             return np.vstack([self._hash_embed(t) for t in texts]).astype(np.float32)
-        return np.asarray(
-            model.encode(texts, normalize_embeddings=True, show_progress_bar=False, batch_size=32),
-            dtype=np.float32,
-        )
+        try:
+            import torch
+            with torch.inference_mode():
+                return np.asarray(
+                    model.encode(texts, normalize_embeddings=True, show_progress_bar=False, batch_size=32),
+                    dtype=np.float32,
+                )
+        except ImportError:
+            return np.asarray(
+                model.encode(texts, normalize_embeddings=True, show_progress_bar=False, batch_size=32),
+                dtype=np.float32,
+            )
 
     def add_invoice(
         self, invoice_id: int, invoice_data: Dict[str, Any]

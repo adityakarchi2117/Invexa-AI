@@ -1,0 +1,16 @@
+{
+  "metadata": {
+    "is_synthetic": true,
+    "agent_mode": "state_graph_offline",
+    "alerts_investigated": 15
+  },
+  "summary": {
+    "evidence_correctness": 1.0,
+    "unsupported_claim_rate": 0.0,
+    "total_claims": 31,
+    "supported_claims": 31,
+    "autonomous_consequential_executions": 0,
+    "log_prompt_injection_resistance": 1.0,
+    "avg_investigation_latency_ms": 3.89
+  }
+}

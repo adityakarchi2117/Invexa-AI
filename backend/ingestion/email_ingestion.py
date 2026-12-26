@@ -81,17 +81,21 @@ def fetch_invoice_emails(
                     filename = part.get_filename()
                     if not filename:
                         continue
+                    safe_filename = Path(filename).name
+                    if not safe_filename or safe_filename in (".", ".."):
+                        logger.warning(f"Skipped unsafe email attachment filename: {filename!r}")
+                        continue
 
                     payload = part.get_payload(decode=True)
                     if not payload:
                         continue
 
-                    save_path = save_dir / filename
+                    save_path = save_dir / safe_filename
                     # Avoid overwriting existing files
                     counter = 1
                     while save_path.exists():
-                        stem = Path(filename).stem
-                        ext = Path(filename).suffix
+                        stem = Path(safe_filename).stem
+                        ext = Path(safe_filename).suffix
                         save_path = save_dir / f"{stem}_{counter}{ext}"
                         counter += 1
 

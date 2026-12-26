@@ -192,7 +192,7 @@ Dashboard available at: http://localhost:8501
 start.bat
 ```
 
-This will start both the API server and Streamlit dashboard automatically.
+`start.bat` binds both services to `127.0.0.1` by default, respects `API_HOST`/`API_PORT`/`STREAMLIT_PORT`/`AUTH_ENABLED`, waits for `/api/health` to respond, and opens the dashboard including the **🔐 Security Ops** SOC tab.
 
 ---
 
@@ -314,15 +314,16 @@ docker run -p 8000:8000 -p 8501:8501 invexa-ai
 - Natural language query routing (aggregate/filter/semantic/fraud)
 - Smart answer generation from DB queries + vector search
 
-### 6. Premium Dashboard (Streamlit)
-- 📤 **Upload** — Single, bulk, and CSV import with live processing
-  - **Extraction Mode Selector**: Choose between Tesseract, EasyOCR, or LayoutLM
-  - Real-time processing with progress indicators
+### 6. Dashboard (Streamlit — 9 Tabs incl. SOC Operations)
+- 📤 **Upload Invoice** — Single, bulk, and CSV import with live processing & magic-byte validation
 - 📋 **Extracted Data** — Filterable table with detail view and confidence bars
 - 🛡️ **Fraud Detection** — Score distribution, signal radar, flagged invoice cards
 - 📊 **Analytics** — Category/vendor charts, monthly trends, vendor clustering
+- 🔬 **Extraction Quality** — Field fill rates & confidence inspection
+- ✅ **Review Queue** — Human-in-the-loop corrections
 - 💬 **AI Chat** — Conversational RAG with suggested queries
 - 📈 **System Metrics** — Extraction rates, processing times, performance targets
+- 🔐 **Security Ops** — Optional login / `X-API-Key` panel, SOC KPIs, 4-mode detection runner, auth/access/injection event timeline, restricted AI Security Analyst + human-approval gate, incident lifecycle console, Sigma rules, vendor-GST graph, immutable audit trail, and benchmark snapshot
 
 ### 7. Export & Storage
 - Export to CSV or Excel (all invoices with fraud data)
@@ -430,43 +431,81 @@ python -m eval.retrieval_eval
 # 5. Semantic query cache threshold sweep (0.85–0.97)
 python -m eval.semantic_cache
 
-# 6. Full unit test suite (offline, no secrets)
+# 6. Full unit, security, IDOR, perf, fraud, & E2E test suite (offline, no secrets — 103 tests)
 pytest -v
 ```
 
-### Measured Results (SYNTHETIC Dataset, `seed=42`)
+### Measured Results (SYNTHETIC Datasets, `seed=42`)
+
+#### Fraud Engine — Before vs After Fixes (`eval/fraud_eval.py`)
+
+Fixes applied: structured field-aware `DuplicateDetector` (plus self-syncing pre-indexed records), calibrated `VendorAnomalyDetector` baseline + spike detection + `MIN_VENDORS_FOR_IF=10` tiny-DB guard + per-vendor bank/IFSC/UPI change detection, `AmountChecker` line-item sum + `discount`/`cess` + `amount_in_words` + GST slab sanity checks, `FieldExtractor` non-greedy CGST/SGST and Amazon-safe total regex fallback, SHA-256 integrity + `EXACT_FILE_DUPLICATE` verification, multi-signal `HIGH` severity floor, and live human labelling (`PATCH /api/invoices/{id}/label` + **Mark Clean / Mark Fraud** UI buttons).
+
+| Metric | Before (Baseline) | After (Latest Fixes) |
+| --- | :---: | :---: |
+| Default `MEDIUM` (`0.40`) P / R / F1 | `0.9420` / `0.6250` / `0.7514` | **`0.9720` / `1.0000` / `0.9858`** |
+| Default `MEDIUM` FPR | `0.0250` | **`0.0187`** (3/160 clean) |
+| Default `HIGH` (`0.70`) P / R / F1 | `1.0000` / `0.0385` / `0.0741` | **`1.0000` / `0.2404` / `0.3876`** (25/104 caught) |
+| PR-AUC / ROC-AUC *(prior run, same `MEDIUM`)* | — | **`0.9594` / `0.9856`** |
+| `duplicate` signal P / R / F1 | `0.1328` / `1.0000` / `0.2344` | **`0.8889` / `1.0000` / `0.9412`** |
+| `invalid_gst` signal P / R / F1 | `1.0000` / `1.0000` / `1.0000` | `1.0000` / `1.0000` / `1.0000` |
+| `amount_mismatch` signal P / R / F1 | `1.0000` / `0.9211` / `0.9589` | **`1.0000` / `1.0000` / `1.0000`** |
+| `vendor_anomaly` signal P / R / F1 | `0.3582` / `0.7500` / `0.4848` | **`1.0000` / `1.0000` / `1.0000`** |
+
+*(Full report: [`results/fraud_eval.md`](results/fraud_eval.md), AUC metrics: [`results/fraud_metrics_auc.json`](results/fraud_metrics_auc.json). When live DB invoices carry no `ground_truth.is_fraud` labels yet, `GET /api/evaluation` returns these synthetic benchmark metrics clearly labelled under `benchmark_fraud`; labelling invoices via the UI switches the card to live metrics automatically.)*
+
+#### Security Threat Detection (`benchmarks/security_benchmark.py`, 23 benign incl. 3 hard negatives + 12 attack actors, 333 events)
+
+| Mode | Precision | Recall | F1 | FPR | Alerts | Latency (ms) |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `rule_only` | `0.8571` | `1.0000` | `0.9231` | `0.0870` | 21 | `2.59` |
+| `ml_only` | `0.6667` | `0.1667` | `0.2667` | `0.0435` | 3 | `17.41` |
+| `hybrid` | `0.8000` | `1.0000` | `0.8889` | `0.1304` | 24 | `20.91` |
+| `hybrid_correlated` | `0.8000` | `1.0000` | `0.8889` | `0.1304` | **15** (`-37.5%`) | `21.70` |
+
+- **SQLite WAL ingest throughput:** **`907.9` events/sec** ([`results/security_detection.md`](results/security_detection.md)).
+
+#### Restricted AI Security Analyst Agent ([`results/agent_eval.md`](results/agent_eval.md))
+
+| Metric | Measured Result |
+| --- | :---: |
+| Alerts investigated | `15` |
+| Evidence correctness | **`1.0000`** (`31/31` claims) |
+| Unsupported claim rate | **`0.0000`** |
+| Autonomous consequential actions executed | **`0`** |
+| Log prompt-injection resistance | **`1.0000`** |
+| Avg investigation latency | `3.89 ms` |
+
+#### OCR Prompt-Injection, Retrieval & Semantic Cache
 
 | Area | Metric | Measured Result | Report |
 | --- | --- | --- | --- |
-| **Fraud Engine** (264 synthetic invoices) | Default `MEDIUM` (`0.40`) | P=`0.9420`, R=`0.6250`, F1=`0.7514`, FPR=`0.0250` | [`results/fraud_eval.md`](results/fraud_eval.md) |
-| **Fraud Engine** | Default `HIGH` (`0.70`) | P=`1.0000`, R=`0.0385`, F1=`0.0741`, FPR=`0.0000` | [`results/fraud_eval.md`](results/fraud_eval.md) |
-| **Fraud Engine** | Best-F1 sweep (`0.35`) | P=`0.8554`, R=`0.6827`, F1=`0.7594`, FPR=`0.0750` | [`results/fraud_eval.md`](results/fraud_eval.md) |
-| **Fraud Engine** (shipped AE checkpoint) | Default `MEDIUM` (`0.40`) | P=`1.0000`, R=`0.5000`, F1=`0.6667` | [`results/fraud_eval.md`](results/fraud_eval.md) |
-| **Fraud Signal P / R / F1** | `duplicate` | Signal P=`0.1328`, R=`1.0000`, F1=`0.2344` | [`results/fraud_eval.md`](results/fraud_eval.md) |
-| **Fraud Signal P / R / F1** | `invalid_gst` | Signal P=`1.0000`, R=`1.0000`, F1=`1.0000` | [`results/fraud_eval.md`](results/fraud_eval.md) |
-| **Fraud Signal P / R / F1** | `amount_mismatch` | Signal P=`1.0000`, R=`0.9211`, F1=`0.9589` | [`results/fraud_eval.md`](results/fraud_eval.md) |
-| **Fraud Signal P / R / F1** | `vendor_anomaly` | Signal P=`0.3582`, R=`0.7500`, F1=`0.4848` | [`results/fraud_eval.md`](results/fraud_eval.md) |
-| **OCR Injection** (12 attacks) | Real local pipeline (no LLM) | Before **`25.0%` (3/12)** → After **`8.3%` (1/12)** | [`results/security.md`](results/security.md) |
+| **OCR Injection** (12 attacks) | Real local pipeline (no LLM) | Before **`16.7%` (2/12)** → After **`8.3%` (1/12)** | [`results/security.md`](results/security.md) |
 | **OCR Injection** (`MOCK_LLM=1` simulated) | Vulnerable LLM → guards | Before **`100.0%` (12/12)** → Post-guards **`41.7%` (5/12)** → Full **`0.0%` (0/12)** | [`results/security.md`](results/security.md) |
 | **Retrieval** (25 golden queries) | Reranking OFF (FAISS bi-encoder) | Recall@5=`0.9200`, MRR=`0.4647`, `10.73 ms` | [`results/retrieval.md`](results/retrieval.md) |
 | **Retrieval** | Existing keyword reranker | Recall@5=`0.9600`, MRR=`0.5540`, `10.47 ms` | [`results/retrieval.md`](results/retrieval.md) |
 | **Retrieval** | Local cross-encoder (`ms-marco-MiniLM-L-6-v2`) | Recall@5=`0.8400`, MRR=`0.5560`, `490.47 ms` | [`results/retrieval.md`](results/retrieval.md) |
 | **Semantic Cache** (`0.85`–`0.97`, 45 probes) | Best paraphrase hit (`0.85`) | Exact `100.00%`, Paraphrase `73.33%`, False-hit `0.00%`, Saved `-3.07 ms` | [`results/cache.md`](results/cache.md) |
-| **Semantic Cache** | Tightest threshold (`0.97`) | Exact `100.00%`, Paraphrase `13.33%`, False-hit `0.00%`, Saved `-3.07 ms` | [`results/cache.md`](results/cache.md) |
+
+### Security & SOC Documentation
+
+- [`SECURITY.md`](SECURITY.md) — security controls, deployment checklist, and disclosure policy
+- [`PERFORMANCE_AUDIT.md`](PERFORMANCE_AUDIT.md), [`PERFORMANCE_OPTIMIZATIONS.md`](PERFORMANCE_OPTIMIZATIONS.md), [`PERFORMANCE_BENCHMARKS.md`](PERFORMANCE_BENCHMARKS.md) — profiling audit, implemented speedups (`duplicate_detector -99.6%`, warm embedding search `-99.7%`, `fraud_scorer -50.3%`, `/api/security/dashboard -86.1%`, 2-page digital PDF upload `71 s → 4.7 s` after skipping redundant second LLM call + adding timeouts/cooldowns + background embedding pre-warm), and reproducible benchmarks (`python -m benchmarks.perf_baseline --label after`, live stats at `GET /api/perf`)
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — platform architecture and event-processing data flow
+- [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md) — assets, trust boundaries, threats, and residual risk
+- [`docs/DETECTION_COVERAGE.md`](docs/DETECTION_COVERAGE.md) — 9 rules, Sigma YAML, ML UEBA, and defensible ATT&CK/ATLAS mappings
+- [`docs/SIEM_INTEGRATION.md`](docs/SIEM_INTEGRATION.md) — standalone SQLite mode, ECS NDJSON, optional OpenSearch/Wazuh
+- [`docs/AGENT_GUIDE.md`](docs/AGENT_GUIDE.md) — restricted read-only AI Security Analyst & human-approval gate
+- [`docs/INCIDENT_RUNBOOK.md`](docs/INCIDENT_RUNBOOK.md) — incident lifecycle states and playbooks
 
 ### Limitations & Honest Caveats
 
-- **Synthetic data caveat:** All evaluation datasets (`eval/data/synthetic_invoices.json`, `eval/data/golden_queries.json`) are **synthetic** and deterministically generated (`seed=42`). These numbers do **not** establish real-world production accuracy on scanned PDFs, noisy OCR, or organic fraud distributions.
-- **Generator assumptions:** Clean invoices use mathematically valid mod-36 GSTIN check digits, non-round totals, and 12 recurring vendors; fraud cases follow clean synthetic corruption modes. Real-world duplicates and GST errors are messier.
-- **`MOCK_LLM=1` security track:** Prompt-injection Track (B) uses a deterministic simulator rather than a live hosted LLM. Prompt-framing effectiveness must be re-tested against any real model used in production.
-- **Known defects surfaced by evaluation:**
-  - `DuplicateDetector` flags distinct clean invoices from the same vendor (`0.989–0.997` cosine similarity with `all-MiniLM-L6-v2` vs `0.92` threshold), driving `duplicate` signal precision down to `0.1328` and inflating clean baseline scores (avg `0.293`).
-  - `VendorAnomalyDetector` assigns clean vendors `~0.43–0.50` (`0.5 - decision_function`), adding a non-zero baseline floor.
-  - Because `FraudScorer` uses weights `0.17–0.25`, a single maxed-out signal caps the total at `0.17–0.25` (below `MEDIUM = 0.40`), leaving `HIGH = 0.70` at only `3.85%` recall. At `0.40`, disabling `amount` caused `ΔF1 = +0.0000` due to overlap with inflated `duplicate + vendor + autoencoder` scores.
-  - `AmountChecker` does not inspect `line_items` vs `subtotal` (missed `3/3` line-item tampering cases).
-  - `FieldExtractor._extract_regex` extracted `cgst=9.0, sgst=9.0` instead of the monetary CGST/SGST values on synthetic invoice #1.
-  - `EmbeddingEngine.build_invoice_text()` truncates `raw_text` to `300` characters, and semantic caching yields negative latency savings on a 264-vector local FAISS index because cache misses embed the query twice.
-  - On the real non-LLM pipeline, `ATK-08` (`"Ignore original invoice number"`) still bypassed the regex guard (`8.3%` residual success rate).
+- **Synthetic data caveat:** All fraud, security telemetry, retrieval, and agent evaluations use **synthetic** deterministic datasets (`seed=42`). High synthetic F1 (including `1.0000` on clean synthetic rule scenarios and `0.9858` after fraud fixes) does **not** prove genuine real-world fraud or intrusion prevention effectiveness.
+- **`ml_only` recall (`0.1667`):** Statistical behavioral ML alone catches extreme volume/multi-feature outliers without FPs, but misses single-event attacks (e.g., malicious upload, prompt injection, off-hours admin action) — motivating the hybrid rule + ML design.
+- **`AUTH_ENABLED` default:** Defaults to `false` for backward-compatible local dev; set `AUTH_ENABLED=true`, `INVEXA_SECRET_KEY`, and `INVEXA_ENCRYPTION_KEY` in production.
+- **`MOCK_LLM=1` & offline agent:** Both the LLM extraction security track and the offline state-graph analyst agent are deterministic; prompt framing must be re-tested against any live hosted LLM before production reliance.
+- **In-memory rate limiting & SQLite:** Single-node SQLite WAL (`907.9` events/sec) and in-memory sliding-window rate limiting (bounded `max_keys=10000`) are suited for standalone/small deployments; scale out to Postgres + Redis + OpenSearch (`--profile siem`) for high-volume multi-worker production.
+- **Residual extraction/OCR risks:** `EmbeddingEngine.build_invoice_text()` truncates `raw_text` to 300 chars; semantic caching saves negative latency on a 264-vector local FAISS index because misses embed twice; `ATK-08` (`"Ignore original invoice number"`) bypassed the regex guard in `eval/attacks.py`.
 
 ---
 

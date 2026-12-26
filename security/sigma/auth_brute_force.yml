@@ -1,0 +1,19 @@
+title: Repeated Authentication Failures (Brute Force)
+id: 6d9b3b1e-1a01-4c9a-9f11-000000000001
+status: experimental
+description: Detects five or more authentication failures for the same actor or IP within 5 minutes.
+logsource:
+  product: invexa-ai
+  service: auth
+detection:
+  selection:
+    event.action: auth.failure
+    event.outcome: failure
+  condition: selection | count() >= 5
+  timeframe: 5m
+level: high
+tags:
+  - attack.credential_access
+  - attack.t1110
+falsepositives:
+  - Automated integration client with expired credentials
