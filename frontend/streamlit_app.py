@@ -16,6 +16,8 @@ import os
 import sys
 import time
 import io
+import threading
+import urllib.parse
 import requests
 import pandas as pd
 import plotly.express as px
@@ -41,10 +43,124 @@ st.set_page_config(
 )
 
 # ============================
-# API Configuration
+# API Configuration & Cloud Auto-Start
 # ============================
 
-API_BASE = os.getenv("API_BASE", "http://localhost:8000")
+_SECRET_ENV_KEYS = (
+    "API_BASE",
+    "API_PORT",
+    "API_HOST",
+    "GROQ_API_KEY",
+    "GEMINI_API_KEY",
+    "OPENAI_API_KEY",
+    "LLM_EXTRACTION_ENABLED",
+    "LLM_CONFIDENCE_THRESHOLD",
+    "LLM_MAX_OCR_CHARS",
+    "EMBEDDING_MODEL",
+    "CLASSIFIER_MODEL_PATH",
+    "FAISS_INDEX_PATH",
+    "LOG_LEVEL",
+    "LOG_FILE",
+    "AUTH_ENABLED",
+    "INVEXA_SECRET_KEY",
+    "INVEXA_ENCRYPTION_KEY",
+    "API_KEY",
+    "DATABASE_URL",
+    "AUTO_START_BACKEND",
+    "PREWARM_EMBEDDINGS",
+    "QUERY_EMBED_CACHE_SIZE",
+    "RATE_LIMIT_PER_MINUTE",
+    "MAX_UPLOAD_BYTES",
+)
+
+
+def _sync_streamlit_secrets() -> None:
+    """Copy known Streamlit Cloud secrets into os.environ when not already set."""
+    try:
+        secrets = st.secrets
+    except Exception:
+        return
+    for key in _SECRET_ENV_KEYS:
+        if key not in os.environ and key in secrets:
+            val = secrets[key]
+            if isinstance(val, bool):
+                os.environ[key] = "true" if val else "false"
+            elif val is not None:
+                os.environ[key] = str(val)
+
+
+_sync_streamlit_secrets()
+API_BASE = os.getenv("API_BASE", "http://127.0.0.1:8000").rstrip("/")
+
+
+def _is_backend_healthy(base_url: str, timeout: float = 1.5) -> bool:
+    try:
+        r = requests.get(f"{base_url}/api/health", timeout=timeout)
+        return r.status_code == 200
+    except Exception:
+        return False
+
+
+@st.cache_resource(show_spinner="Starting embedded FastAPI backend...")
+def _ensure_embedded_backend(base_url: str) -> tuple[bool, str]:
+    """
+    On standalone hosts like Streamlit Community Cloud (where only Streamlit runs),
+    launch the FastAPI backend once in a daemon thread on localhost so the app
+    works out of the box. Skipped automatically if an external API_BASE is set
+    or a backend is already responding.
+    """
+    if _is_backend_healthy(base_url):
+        return True, ""
+
+    if os.getenv("AUTO_START_BACKEND", "true").lower() not in ("true", "1", "yes"):
+        return False, "AUTO_START_BACKEND is disabled and API_BASE is unreachable."
+
+    parsed = urllib.parse.urlparse(base_url)
+    if parsed.hostname not in ("127.0.0.1", "localhost"):
+        return False, f"External API_BASE ({base_url}) is unreachable."
+
+    port = parsed.port or 8000
+    # Keep memory footprint lean on constrained cloud containers (e.g., Streamlit Cloud)
+    os.environ.setdefault("PREWARM_EMBEDDINGS", "false")
+    error_holder = {"msg": ""}
+
+    def _run_uvicorn() -> None:
+        try:
+            import uvicorn
+            from backend.api.main import app as fastapi_app
+
+            cfg = uvicorn.Config(
+                fastapi_app,
+                host="127.0.0.1",
+                port=port,
+                log_level="warning",
+                access_log=False,
+            )
+            server = uvicorn.Server(cfg)
+            server.run()
+        except Exception as exc:
+            error_holder["msg"] = f"{type(exc).__name__}: {exc}"
+
+    t = threading.Thread(target=_run_uvicorn, daemon=True, name="embedded-fastapi")
+    t.start()
+
+    deadline = time.monotonic() + 30.0
+    while time.monotonic() < deadline:
+        if _is_backend_healthy(base_url, timeout=1.0):
+            return True, ""
+        if error_holder["msg"]:
+            return False, error_holder["msg"]
+        time.sleep(0.5)
+
+    return False, error_holder["msg"] or f"Timed out waiting for embedded backend on port {port}."
+
+
+_backend_ok, _backend_err = _ensure_embedded_backend(API_BASE)
+if not _backend_ok:
+    st.warning(
+        f"⚠️ Embedded FastAPI backend did not start (`{_backend_err}`). "
+        f"You can also deploy the FastAPI backend separately and set `API_BASE` in **Settings → Secrets**."
+    )
 
 
 def _build_http_session() -> requests.Session:
@@ -336,7 +452,7 @@ def api_call(endpoint: str, method: str = "GET", **kwargs):
         resp.raise_for_status()
         return resp.json()
     except requests.exceptions.ConnectionError:
-        st.error("⚠️ Cannot connect to the API server. Make sure the FastAPI backend is running on port 8000.")
+        st.error(f"⚠️ Cannot connect to the API server at `{API_BASE}`. Make sure the FastAPI backend is running or set `API_BASE` in Streamlit Secrets.")
         return None
     except requests.exceptions.HTTPError as e:
         st.error(f"API Error: {e.response.status_code} — {e.response.text}")
